@@ -20,6 +20,18 @@ buttons:
         conditions:
           - key: command
             value: knock
+      - title: knock on face 1 (aqara logo up)
+        conditions: "{{ data.command == 'knock' and data.args.activated_face == 1 }}"
+      - title: knock on face 2
+        conditions: "{{ data.command == 'knock' and data.args.activated_face == 2 }}"
+      - title: knock on face 3
+        conditions: "{{ data.command == 'knock' and data.args.activated_face == 3 }}"
+      - title: knock on face 4
+        conditions: "{{ data.command == 'knock' and data.args.activated_face == 4 }}"
+      - title: knock on face 5
+        conditions: "{{ data.command == 'knock' and data.args.activated_face == 5 }}"
+      - title: knock on face 6
+        conditions: "{{ data.command == 'knock' and data.args.activated_face == 6 }}"
       - title: flip 90°
         conditions: "{{ data.command == 'flip' and data.args.flip_degrees == 90 }}"
       - title: flip 180°
