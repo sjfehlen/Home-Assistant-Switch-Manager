@@ -1,0 +1,38 @@
+name: Aqara Magic Cube (MFKZQ01LM)
+service: ZHA
+event_type: zha_event
+identifier_key: device_id
+buttons:
+  - actions:
+      - title: shake
+        conditions:
+          - key: command
+            value: shake
+      - title: drop
+        conditions:
+          - key: command
+            value: drop
+      - title: slide
+        conditions:
+          - key: command
+            value: slide
+      - title: knock
+        conditions:
+          - key: command
+            value: knock
+      - title: flip 90°
+        conditions: "{{ data.command == 'flip' and data.args.flip_degrees == 90 }}"
+      - title: flip 180°
+        conditions: "{{ data.command == 'flip' and data.args.flip_degrees == 180 }}"
+      - title: rotate right
+        conditions:
+          - key: command
+            value: rotate_right
+      - title: rotate left
+        conditions:
+          - key: command
+            value: rotate_left
+      - title: wake (older lumi.sensor_cube firmware only)
+        conditions:
+          - key: command
+            value: wake
