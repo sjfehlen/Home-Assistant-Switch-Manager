@@ -78,6 +78,7 @@ export class SwitchManagerIndex extends LitElement {
       items = items.filter(
         (item) =>
           item.name.toLowerCase().includes(f) ||
+          item.description.toLowerCase().includes(f) ||
           item.service.toLowerCase().includes(f) ||
           item.type.toLowerCase().includes(f) ||
           this._room(item).toLowerCase().includes(f)
@@ -266,6 +267,11 @@ export class SwitchManagerIndex extends LitElement {
                                   >`
                                 : item.name}
                             </span>
+                            ${item.description
+                              ? html`<span class="description-text"
+                                  >${item.description}</span
+                                >`
+                              : nothing}
                             ${!item.enabled
                               ? html`<span class="disabled-badge"
                                   >Disabled</span
@@ -345,6 +351,7 @@ export class SwitchManagerIndex extends LitElement {
             service: bp.service || "",
             type: bp.name || "",
             area: sw.area || "",
+            description: sw.description || "",
             actions: sw.id,
           });
         });
@@ -562,6 +569,14 @@ export class SwitchManagerIndex extends LitElement {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .description-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.85rem;
+      color: var(--secondary-text-color);
     }
     .disabled-badge {
       flex-shrink: 0;

@@ -108,7 +108,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
           </div>
           <div class="menu-item" @click=${() => this._showRenameDialog()}>
             <ha-svg-icon .path=${mdiRename}></ha-svg-icon>
-            Rename
+            Rename & describe
           </div>
           <div class="menu-item" @click=${this._showRoomDialog}>
             <ha-svg-icon .path=${mdiHome}></ha-svg-icon>
@@ -752,8 +752,9 @@ export class SwitchManagerSwitchEditor extends LitElement {
       () => import("./dialogs/rename-switch"),
       {
         config: this.config,
-        update: (data: { name: string }) => {
+        update: (data: { name: string; description: string | null }) => {
           this.config!.name = data.name;
+          this.config!.description = data.description;
           this._dirty = true;
           this.requestUpdate();
         },

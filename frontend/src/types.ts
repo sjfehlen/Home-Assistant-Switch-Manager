@@ -93,6 +93,7 @@ export interface SwitchConfig {
   is_mismatch: boolean;
   rotate: number;
   area?: string | null;
+  description?: string | null;
   buttons: SwitchConfigButton[];
   variables?: Record<string, unknown>;
   _error?: string;
@@ -108,6 +109,7 @@ export interface SwitchListItem {
   service: string;
   type: string;
   area: string;
+  description: string;
   actions: string;
 }
 

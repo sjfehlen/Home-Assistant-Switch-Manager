@@ -7,10 +7,12 @@ import { notifyDialogClosed } from "../helpers";
 export class SwitchManagerDialogRenameSwitch extends LitElement {
   @state() private _params?: any;
   @state() private _name = "";
+  @state() private _description = "";
 
   public showDialog(params: any) {
     this._params = params;
     this._name = params.config?.name || "";
+    this._description = params.config?.description || "";
   }
 
   public closeDialog() {
@@ -39,6 +41,14 @@ export class SwitchManagerDialogRenameSwitch extends LitElement {
           @input=${(e: InputEvent) =>
             (this._name = (e.target as HTMLInputElement).value)}
         />
+        <input
+          class="text-input description"
+          type="text"
+          placeholder="Description (optional)"
+          .value=${this._description}
+          @input=${(e: InputEvent) =>
+            (this._description = (e.target as HTMLInputElement).value)}
+        />
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
         <button slot="actions" @click=${this._save}>Save</button>
       </switch-manager-dialog>
@@ -47,7 +57,10 @@ export class SwitchManagerDialogRenameSwitch extends LitElement {
 
   private _save() {
     if (this._name.trim()) {
-      this._params?.update?.({ name: this._name.trim() });
+      this._params?.update?.({
+        name: this._name.trim(),
+        description: this._description.trim() || null,
+      });
     }
     this._close(true);
   }
@@ -62,6 +75,9 @@ export class SwitchManagerDialogRenameSwitch extends LitElement {
       background: var(--secondary-background-color, transparent);
       color: var(--primary-text-color);
       font: inherit;
+    }
+    .text-input.description {
+      margin-top: 8px;
     }
     .text-input:focus {
       outline: none;

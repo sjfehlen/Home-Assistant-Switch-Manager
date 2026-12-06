@@ -247,6 +247,7 @@ async def async_setup_connections( hass ):
             'variables': dict(source.variables) if source.variables else None,
             'rotate': source.rotate,
             'area': source.area,
+            'description': source.description,
             'buttons': buttons,
         }
 
