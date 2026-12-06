@@ -7,8 +7,19 @@ export function navigateTo(path?: string): string {
   return path ? `/${DOMAIN}/${path}` : `/${DOMAIN}`;
 }
 
+// HA serves the blueprint images with a 31 day Cache-Control and no versioning, so a
+// replaced image would never show up. The panel module is loaded as ...panel.js?<version>;
+// reuse that query so every release fetches the images fresh.
+const ASSET_VERSION = (() => {
+  try {
+    return new URL(import.meta.url).search;
+  } catch {
+    return "";
+  }
+})();
+
 export function assetUrl(file: string): string {
-  return `/assets/${DOMAIN}/${file}`;
+  return `/assets/${DOMAIN}/${file}${ASSET_VERSION}`;
 }
 
 export function wsType(type: string): string {
