@@ -52,7 +52,7 @@ To keep two remotes or wall switches in step, open the switch's **Identifier** d
 
 #### Button icons
 
-Select a button in the editor and pick an icon to see at a glance what it does. It is drawn over the device picture (the image files are not changed) and saved with the switch. The list shows them too, with a larger thumbnail for devices with several buttons.
+Select a button in the editor and use **Add icon** beside its name to see at a glance what it does. It is drawn over the device picture (the image files are not changed) and saved with the switch. The list shows them too, with a larger thumbnail for devices with several buttons.
 
 #### Lights (Zooz ZEN32 and ZEN37, Inovelli VZW31-SN on Z-Wave JS)
 
@@ -60,7 +60,7 @@ Select a button in the editor and pick an icon to see at a glance what it does. 
 
 **What the picture shows.** The button lights and the LED bar are drawn in the color and brightness the device itself reports, and follow it live, including changes made by automations or at the wall. This needs no settings. Effects are imitated with a simple animation. A timed LED bar effect is only shown if the panel was open when it started.
 
-**Setting them.** Open the section under the picture, then **Save**:
+**Setting them.** Open the **Lights** tab under the picture, make your changes, then **Save**. The selected button's light is at the top; what applies to the whole switch (LED bar, night, remote brightness) is under **Switch settings**.
 
 * **A ZEN32 button light** can follow something. Picking it is enough: white when on, off when off, dim red when unavailable. Each can be changed. Buttons with nothing to follow are never written to.
 * **The VZW31-SN LED bar** can have its own color and brightness for dimmer on and off, plus notifications: while something is in a given state the whole bar shows a color and effect. The first matching notification wins, and it is cleared when none match. An effect set by something else is left alone.

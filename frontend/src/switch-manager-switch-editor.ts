@@ -3,6 +3,7 @@ import { buttonLabel } from "./mapping";
 import "./switch-manager-lights";
 import {
   SCREEN, flashShapes, lightShapes, lightStyles, subscribeLights, finishedLights,
+  flashWaiting,
 } from "./lights";
 import type { FlashSettings, FlashState, LightState, SwitchLights } from "./lights";
 import { LitElement, html, css, nothing, render, svg as svgPart } from "lit";
@@ -93,6 +94,9 @@ export class SwitchManagerSwitchEditor extends LitElement {
   @state() private _flashState?: FlashState;
   @state() private _blink?: { color: string; brightness: number; count: number };
   @state() private _savedFlash?: FlashSettings;
+  // What is under the picture, for a device with lights.
+  @state() private _view: "actions" | "lights" = "actions";
+  @state() private _iconOpen = false;
   private _blinks = 0;
   private _blinkTimer?: number;
   // Which view the editor state belongs to ("edit:<id>" / "new:<blueprint>").
@@ -125,6 +129,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
     }
 
     const hasError = !!this.config._error;
+    const view = this.blueprint?.lights ? this._view : "actions";
 
     return html`
       <div class="toolbar">
@@ -244,20 +249,11 @@ export class SwitchManagerSwitchEditor extends LitElement {
                         ></switch-manager-button-icons>`
                       : ""}
                   </div>
-                  ${this.blueprint && this.config.buttons[this.button_index]
-                    ? html`<div class="icon-choice">
-                        <ha-selector
-                          .hass=${this.hass}
-                          .selector=${{ icon: {} }}
-                          .required=${false}
-                          .label=${`${buttonLabel(this.blueprint, this.button_index)} icon`}
-                          .value=${this.config.buttons[this.button_index].icon || ""}
-                          @value-changed=${this._iconChanged}
-                        ></ha-selector>
-                      </div>`
-                    : ""}
+                  ${this._renderButtonHead()}
+                  ${this.blueprint?.lights ? this._renderViews(view) : nothing}
                   ${this.blueprint?.lights
                     ? html`<switch-manager-lights
+                        ?hidden=${view !== "lights"}
                         .hass=${this.hass}
                         .blueprint=${this.blueprint}
                         .lights=${this.config.lights}
@@ -274,6 +270,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
                       ></switch-manager-lights>`
                     : nothing}
                   <switch-manager-button-actions
+                    ?hidden=${view !== "actions"}
                     .hass=${this.hass}
                     .blueprint_actions=${this.blueprint?.buttons[this.button_index]?.actions}
                     .config_actions=${this.config.buttons[this.button_index]?.actions}
@@ -282,7 +279,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
                   ></switch-manager-button-actions>
                 </ha-card>
 
-                <ha-card outlined class="sequence">
+                <ha-card outlined class="sequence" ?hidden=${view !== "actions"}>
                   <div id="sequence-container">
                     <div class="header">
                       <h2 id="sequence-heading" class="name">Sequence</h2>
@@ -378,6 +375,66 @@ export class SwitchManagerSwitchEditor extends LitElement {
     `;
   }
 
+  // The selected button's name, with its icon beside it.
+  private _renderButtonHead() {
+    const button = this.config?.buttons[this.button_index];
+    if (!this.blueprint || !button) return nothing;
+    const name = buttonLabel(this.blueprint, this.button_index);
+    return html`
+      <div class="button-head">
+        <span class="button-name">${name}</span>
+        <button
+          class="icon-toggle"
+          aria-expanded=${this._iconOpen ? "true" : "false"}
+          @click=${() => (this._iconOpen = !this._iconOpen)}
+        >
+          ${button.icon
+            ? html`<ha-icon .icon=${button.icon}></ha-icon> Change icon`
+            : "+ Add icon"}
+        </button>
+      </div>
+      ${this._iconOpen
+        ? html`<div class="icon-choice">
+            <ha-selector
+              .hass=${this.hass}
+              .selector=${{ icon: {} }}
+              .required=${false}
+              .label=${`${name} icon`}
+              .value=${button.icon || ""}
+              @value-changed=${this._iconChanged}
+            ></ha-selector>
+            ${button.icon
+              ? html`<button
+                  class="icon-toggle"
+                  @click=${() =>
+                    this._iconChanged(new CustomEvent("value-changed", { detail: { value: "" } }))}
+                >
+                  Remove icon
+                </button>`
+              : nothing}
+          </div>`
+        : nothing}
+    `;
+  }
+
+  private _renderViews(view: "actions" | "lights") {
+    const waiting = flashWaiting(this._savedFlash, this._flashState).any;
+    return html`<div class="views" role="tablist">
+      ${(["actions", "lights"] as const).map(
+        (v) => html`<button
+          role="tab"
+          aria-selected=${v === view ? "true" : "false"}
+          @click=${() => (this._view = v)}
+        >
+          ${v === "actions" ? "Actions" : "Lights"}
+          ${v === "lights" && waiting
+            ? html`<span class="waiting" title="Waiting for the remote">waiting</span>`
+            : nothing}
+        </button>`
+      )}
+    </div>`;
+  }
+
   private _renderBackButton() {
     return html`<ha-icon-button
       .path=${mdiArrowLeft}
@@ -420,6 +477,8 @@ export class SwitchManagerSwitchEditor extends LitElement {
       this.blueprint = undefined;
       this.button_index = 0;
       this.action_index = 0;
+      this._view = "actions";
+      this._iconOpen = false;
       this._errors = undefined;
       this._block_save = false;
       this._is_yaml = false;
@@ -818,6 +877,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
   private _setButtonIndex(idx: number) {
     if (idx !== this.button_index) {
       this.button_index = idx;
+      this._iconOpen = false;
       this.svg?.querySelector("[selected]")?.removeAttribute("selected");
       this.svg?.querySelector(`[index="${idx}"]`)?.setAttribute("selected", "");
       this._setActionIndex(0);
@@ -847,6 +907,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
     const icon = e.detail.value || null;
     if (!button || (button.icon || null) === icon) return;
     button.icon = icon;
+    this._iconOpen = false;
     this.requestUpdate("config");
     this._dirty = true;
   }
@@ -1176,10 +1237,73 @@ export class SwitchManagerSwitchEditor extends LitElement {
         color: var(--secondary-text-color);
       }
       /* The picture sits on its own neutral stage, apart from the tabs. */
+      [hidden] {
+        display: none !important;
+      }
+      .button-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 16px 8px;
+      }
+      .button-name {
+        flex: 1;
+        min-width: 0;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .icon-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 6px 12px;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+        border-radius: 8px;
+        background: none;
+        color: var(--primary-color);
+        font: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .views {
+        display: flex;
+        margin: 0 12px 12px;
+        padding: 3px;
+        gap: 3px;
+        border-radius: 12px;
+        background: rgba(127, 127, 127, 0.14);
+      }
+      .views button {
+        flex: 1;
+        min-height: 40px;
+        border: none;
+        border-radius: 9px;
+        background: none;
+        color: var(--secondary-text-color);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .views button[aria-selected="true"] {
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      }
+      .views .waiting {
+        margin-left: 6px;
+        font-size: 12px;
+        color: var(--warning-color, #ffa600);
+      }
       .icon-choice {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
         margin: 0 12px 12px;
       }
       .icon-choice ha-selector {
+        align-self: stretch;
         display: block;
       }
       #switch-image {

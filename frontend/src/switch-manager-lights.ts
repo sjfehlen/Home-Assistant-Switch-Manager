@@ -3,7 +3,7 @@ import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { Blueprint, HomeAssistant } from "./types";
 import {
-  SCREEN, type Alert, type FlashSettings, type FlashState, type LedSettings,
+  SCREEN, flashWaiting, type Alert, type FlashSettings, type FlashState, type LedSettings,
   type Look, type SwitchLights,
 } from "./lights";
 import { buttonLabel } from "./mapping";
@@ -68,47 +68,65 @@ export class SwitchManagerLights extends LitElement {
     return this.blueprint.lights!;
   }
 
+  // The selected button's own light first, then whatever belongs to the whole
+  // switch, under its own heading.
   render() {
-    if (this._spec.flash) return this._renderFlash();
+    const flash = this._spec.flash;
     const leds = this._spec.leds ?? [];
     const index = leds.findIndex((l) => l.button === this.buttonIndex);
     const bar = leds.findIndex((l) => l.button === undefined);
+    const flashes = !!flash?.buttons.some((b) => b.button === this.buttonIndex);
     return html`
-      ${index > -1 ? this._renderIndicator(index) : nothing}
-      ${bar > -1 ? this._renderBar(bar) : nothing}
-      ${this._renderNight()}
+      ${flashes
+        ? this._renderFlash()
+        : index > -1
+          ? this._renderIndicator(index)
+          : html`<p class="hint none">
+              ${buttonLabel(this.blueprint, this.buttonIndex)} has no light of its own.
+            </p>`}
+      <section class="switch">
+        <h3>Switch settings</h3>
+        <p class="hint">For the whole switch, whichever button is selected.</p>
+        ${flash
+          ? this._renderFlashBrightness()
+          : html`${bar > -1 ? this._renderBar(bar) : nothing}${this._renderNight()}`}
+      </section>
     `;
   }
 
-  // One light that only blinks on a press: a color per button, one brightness.
+  private _setFlash(patch: FlashSettings) {
+    const next: FlashSettings = { ...this.lights?.flash, ...patch };
+    if (next.colors && !Object.keys(next.colors).length) delete next.colors;
+    if (next.brightness === undefined) delete next.brightness;
+    const lights: SwitchLights = { ...this.lights, flash: next };
+    if (!Object.keys(next).length) delete lights.flash;
+    this._emit(lights);
+  }
+
+  private _percent(level: number) {
+    return level ? `${level}%` : "Off";
+  }
+
+  // One light that only blinks on a press: a color per button.
   private _renderFlash() {
     const flash = this._spec.flash!;
     const button = this.buttonIndex;
     const key = String(button);
-    if (!flash.buttons.some((b) => b.button === button)) return nothing;
     const draft = this.lights?.flash ?? {};
     const color = draft.colors?.[key] ?? "";
-    const brightness = draft.brightness;
-    const set = (patch: FlashSettings) => {
-      const next: FlashSettings = { ...draft, ...patch };
-      if (next.colors && !Object.keys(next.colors).length) delete next.colors;
-      if (next.brightness === undefined) delete next.brightness;
-      const lights: SwitchLights = { ...this.lights, flash: next };
-      if (!Object.keys(next).length) delete lights.flash;
-      this._emit(lights);
-    };
     const colors = (value: string) => {
       const next = { ...draft.colors };
       if (value) next[key] = value;
       else delete next[key];
-      set({ colors: next });
+      this._setFlash({ colors: next });
     };
-    const percent = (level: number) => (level ? `${level}%` : "Off");
-    const shown = color || this.reported?.colors[key];
+    const reported = this.reported;
+    const name = reported?.colors[key];
+    const waiting = flashWaiting(this.saved, reported).colors;
     return html`
-      <details class="flash">
+      <details class="flash" open>
         <summary>
-          <span>Press light</span>
+          <span>${buttonLabel(this.blueprint, button)} blink</span>
           <em>${color ? capital(color) : "Not changed"}</em>
         </summary>
         <div class="body">
@@ -118,77 +136,88 @@ export class SwitchManagerLights extends LitElement {
           </p>
           <div class="swatches">
             ${flash.buttons.map((b) => {
-              const name =
-                draft.colors?.[String(b.button)] ??
-                this.reported?.colors[String(b.button)];
+              const shown =
+                draft.colors?.[String(b.button)] ?? reported?.colors[String(b.button)];
               return html`<span class="swatch ${b.button === button ? "current" : ""}">
-                <i style="border-color: ${name ? SCREEN[name] : "transparent"}"></i>
-                ${buttonLabel(this.blueprint, b.button)}: ${name ? capital(name) : "unknown"}
+                <i style="border-color: ${shown ? SCREEN[shown] : "transparent"}"></i>
+                ${buttonLabel(this.blueprint, b.button)}: ${shown ? capital(shown) : "unknown"}
               </span>`;
             })}
           </div>
           <div class="row">
-            ${this._select(
-              `${buttonLabel(this.blueprint, button)} blink color`,
-              color,
-              [["", "Leave as is"], ...this._colors()],
-              colors
-            )}
-            ${this._select(
-              "Brightness (whole remote)",
-              brightness ?? "",
-              [
-                ["", "Leave as is"],
-                ...this._spec.levels.map((l): [number, string] => [l, percent(l)]),
-              ],
-              (v) => set({ brightness: v === "" ? undefined : Number(v) })
-            )}
+            ${this._select("Blink color", color, [["", "Leave as is"], ...this._colors()], colors)}
           </div>
           <button
             class="add"
-            ?disabled=${!shown}
+            ?disabled=${!(color || name)}
             @click=${() =>
               this.dispatchEvent(new CustomEvent("preview-flash", { detail: { button } }))}
           >
             Show blink on picture
           </button>
-          ${this._renderFlashStatus(key, percent)}
+          ${reported
+            ? html`<p class="hint status">
+                Remote reports: ${name ? capital(name) : "unknown color"}.
+              </p>`
+            : html`<p class="hint status">
+                Nothing is known from the remote yet: save the switch with its
+                identifier, and check it is in Z-Wave JS.
+              </p>`}
+          ${this._renderUnsent(
+            draft.colors?.[key] !== this.saved?.colors?.[key],
+            waiting.map(([b, c]) => `${buttonLabel(this.blueprint, Number(b))} ${capital(c)}`)
+          )}
+        </div>
+      </details>
+    `;
+  }
+
+  // One brightness for the whole remote.
+  private _renderFlashBrightness() {
+    const brightness = this.lights?.flash?.brightness;
+    const reported = this.reported;
+    const waiting = flashWaiting(this.saved, reported).brightness;
+    return html`
+      <details class="brightness">
+        <summary>
+          <span>Blink brightness</span>
+          <em>${waiting !== undefined
+            ? "Waiting for the remote"
+            : brightness === undefined
+              ? "Not changed"
+              : this._percent(brightness)}</em>
+        </summary>
+        <div class="body">
+          <div class="row">
+            ${this._select(
+              "Brightness (whole remote)",
+              brightness ?? "",
+              [
+                ["", "Leave as is"],
+                ...this._spec.levels.map((l): [number, string] => [l, this._percent(l)]),
+              ],
+              (v) => this._setFlash({ brightness: v === "" ? undefined : Number(v) })
+            )}
+          </div>
+          ${reported
+            ? html`<p class="hint status">
+                Remote reports: ${reported.brightness === null
+                  ? "unknown"
+                  : this._percent(reported.brightness)}.
+              </p>`
+            : nothing}
+          ${this._renderUnsent(
+            !!reported && brightness !== this.saved?.brightness,
+            waiting === undefined ? [] : [`brightness ${this._percent(waiting)}`]
+          )}
         </div>
       </details>
     `;
   }
 
   // Chosen against reported, without claiming anything that is not known.
-  private _renderFlashStatus(key: string, percent: (level: number) => string) {
-    const reported = this.reported;
-    if (!reported) {
-      return html`<p class="hint status">
-        Nothing is known from the remote yet: save the switch with its identifier,
-        and check it is in Z-Wave JS.
-      </p>`;
-    }
-    const name = reported.colors[key];
-    const draft = this.lights?.flash ?? {};
-    const saved = this.saved ?? {};
-    const unsaved =
-      draft.colors?.[key] !== saved.colors?.[key] ||
-      draft.brightness !== saved.brightness;
-    const waiting = [
-      ...Object.entries(saved.colors ?? {})
-        .filter(([b, c]) => reported.colors[b] !== c)
-        .map(
-          ([b, c]) => `${buttonLabel(this.blueprint, Number(b))} ${capital(c)}`
-        ),
-      ...(saved.brightness !== undefined &&
-      reported.brightness !== saved.brightness
-        ? [`brightness ${percent(saved.brightness)}`]
-        : []),
-    ];
+  private _renderUnsent(unsaved: boolean, waiting: string[]) {
     return html`
-      <p class="hint status">
-        Remote reports: ${name ? capital(name) : "unknown color"}, brightness
-        ${reported.brightness === null ? "unknown" : percent(reported.brightness)}.
-      </p>
       ${unsaved ? html`<p class="hint unsaved">Save to apply your change.</p>` : nothing}
       ${waiting.length
         ? html`<p class="hint pending">
@@ -232,7 +261,7 @@ export class SwitchManagerLights extends LitElement {
       );
     };
     return html`
-      <details class="indicator">
+      <details class="indicator" open>
         <summary>
           <span>${buttonLabel(this.blueprint, this.buttonIndex)} light</span>
           <em>${followed
@@ -278,12 +307,14 @@ export class SwitchManagerLights extends LitElement {
                       </button>
                     </div>
                     ${this._states("State", led, states, (list) => change({ state: list }))}
-                    ${this._row(`State ${i + 1}`, extra, "Light off", (value) =>
+                    ${this._row("Color", extra, "Light off", (value) =>
                       this._setLed(index, {
                         rows: rows.map((r, n) =>
                           n === i ? { state: r.state, ...value } : r
                         ),
-                      })
+                      }),
+                      false,
+                      `State ${i + 1}`
                     )}
                   </div>`;
                 })}
@@ -398,7 +429,7 @@ export class SwitchManagerLights extends LitElement {
           })
         )}
         ${this._states("Is", alert, states, (list) => change({ state: single(list) }))}
-        <div class="row">
+        <div class="row alert-look">
           ${this._select("Bar color", color, this._colors(), (v) => change({ color: v }))}
           ${this._select("Effect", effect, EFFECTS, (v) => change({ effect: Number(v) }))}
           ${this._select("Brightness", alert.brightness ?? 100, this._levels(100, false), (v) =>
@@ -431,11 +462,11 @@ export class SwitchManagerLights extends LitElement {
             set(entity ? { entity, off: night.entity ? night.off : true } : { entity })
           )}
           <p class="hint">
-            For the whole switch, while this entity is on (or a sun is below the
-            horizon). Notifications are not dimmed.
+            While this entity is on (or a sun is below the horizon).
+            Notifications are not dimmed.
           </p>
           ${night.entity
-            ? html`<div class="row">
+            ? html`<div class="row night-look">
                 ${this._select(
                   "At night",
                   night.off ? "off" : "dim",
@@ -471,7 +502,8 @@ export class SwitchManagerLights extends LitElement {
     look: Look | undefined,
     none: string,
     change: (value: Look | undefined) => void,
-    bar = false
+    bar = false,
+    name = title
   ) {
     // On a bar "none" means untouched; on a button it means dark.
     const color = !look || look.off ? "" : look.color ?? "white";
@@ -479,14 +511,14 @@ export class SwitchManagerLights extends LitElement {
     return html`
       <div class="row state">
         <span class="title">${title}</span>
-        ${this._select(`${title} color`, color, [["", none], ...this._colors()], (v) => {
+        ${this._select(`${name} color`, color, [["", none], ...this._colors()], (v) => {
           if (v === "") change(bar ? undefined : { off: true });
           else change({ color: v, brightness: color === "" && !bar ? 100 : brightness });
         }, true)}
         ${color === ""
           ? nothing
           : this._select(
-              `${title} brightness`,
+              `${name} brightness`,
               brightness,
               this._levels(brightness, bar),
               (v) => change({ color, brightness: Number(v) }),
@@ -771,9 +803,8 @@ export class SwitchManagerLights extends LitElement {
     summary em {
       flex: 1;
       min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      padding: 4px 0;
+      overflow-wrap: anywhere;
       text-align: right;
       font-style: normal;
       font-weight: 400;
@@ -943,6 +974,31 @@ export class SwitchManagerLights extends LitElement {
     }
     h4 {
       margin: 16px 0 0;
+    }
+    .switch {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+    }
+    .switch h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+    }
+    /* A long choice gets the line to itself rather than being cut off. */
+    .night-look .grow:first-child {
+      flex-basis: 100%;
+    }
+    .alert-look .grow {
+      flex-basis: 150px;
+    }
+    @media (max-width: 500px) {
+      .row.state {
+        flex-wrap: wrap;
+      }
+      .row.state .title {
+        flex-basis: 100%;
+      }
     }
     .hint {
       margin: 6px 0 0;

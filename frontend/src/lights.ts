@@ -54,6 +54,19 @@ export interface FlashState {
   brightness: number | null;
 }
 
+// What was saved for a press light that the device does not report yet: a
+// battery device only takes it when it next wakes.
+export function flashWaiting(saved?: FlashSettings, reported?: FlashState) {
+  const colors = reported
+    ? Object.entries(saved?.colors ?? {}).filter(([b, c]) => reported.colors[b] !== c)
+    : [];
+  const brightness =
+    reported && saved?.brightness !== undefined && saved.brightness !== reported.brightness
+      ? saved.brightness
+      : undefined;
+  return { colors, brightness, any: colors.length > 0 || brightness !== undefined };
+}
+
 // The same screen colors the backend mirrors with.
 export const SCREEN: Record<string, string> = {
   white: "#fff4cc", red: "#ff0000", orange: "#ff8000", yellow: "#ffd500",
