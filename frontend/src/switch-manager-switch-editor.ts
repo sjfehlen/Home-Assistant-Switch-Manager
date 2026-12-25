@@ -45,6 +45,8 @@ const mdiVariables =
   "M8,3A2,2 0 0,0 6,5V9A2,2 0 0,1 4,11H3V13H4A2,2 0 0,1 6,15V19A2,2 0 0,0 8,21H10V19H8V14A2,2 0 0,0 6,12A2,2 0 0,0 8,10V5H10V3M16,3A2,2 0 0,1 18,5V9A2,2 0 0,0 20,11H21V13H20A2,2 0 0,0 18,15V19A2,2 0 0,1 16,21H14V19H16V14A2,2 0 0,1 18,12A2,2 0 0,1 16,10V5H14V3H16Z";
 const mdiCopy =
   "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z";
+const mdiSwap =
+  "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z";
 const mdiDelete =
   "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z";
 const mdiSave =
@@ -147,6 +149,14 @@ export class SwitchManagerSwitchEditor extends LitElement {
           >
             <ha-svg-icon .path=${mdiCopy}></ha-svg-icon>
             Copy From
+          </div>
+          <div
+            class="menu-item"
+            ?disabled=${this.is_new || !this.config.valid_blueprint}
+            @click=${this._changeDevice}
+          >
+            <ha-svg-icon .path=${mdiSwap}></ha-svg-icon>
+            Change device
           </div>
           <div
             class="menu-item"
@@ -861,6 +871,24 @@ export class SwitchManagerSwitchEditor extends LitElement {
       }
     );
   };
+
+  private _changeDevice() {
+    // It works on the saved switch; leaving now would lose these edits.
+    if (this._dirty) {
+      showToast(this, "Save your changes before changing the device");
+      return;
+    }
+    const id = this.config!.id;
+    showDialog(
+      this,
+      "switch-manager-dialog-blueprint-selector",
+      () => import("./dialogs/blueprint-selector"),
+      {
+        onSelect: (blueprint: Blueprint) =>
+          navigate(navigateTo(`change/${id}/${blueprint.id}`)),
+      }
+    );
+  }
 
   private _showCopyFromDialog() {
     showDialog(

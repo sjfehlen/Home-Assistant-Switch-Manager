@@ -15,6 +15,8 @@ import {
 import "./switch-manager-index";
 import "./switch-manager-switch-editor";
 import type { SwitchManagerSwitchEditor } from "./switch-manager-switch-editor";
+import "./switch-manager-change-device";
+import type { SwitchManagerChangeDevice } from "./switch-manager-change-device";
 
 // HA runtime components the panel + action editor depend on. loadHaComponents()
 // drives HA's config/automation route loader, which transitively registers the
@@ -86,6 +88,8 @@ export class SwitchManagerPanel extends LitElement {
       this._params = { action: "new", blueprint: parts[2] };
     } else if (parts[1] === "edit") {
       this._params = { action: "edit", id: parts[2] };
+    } else if (parts[1] === "change") {
+      this._params = { action: "change", id: parts[2], blueprint: parts[3] };
     } else {
       this._params = {};
     }
@@ -156,9 +160,9 @@ export class SwitchManagerPanel extends LitElement {
     ) {
       return;
     }
-    const editor = this.shadowRoot?.querySelector<SwitchManagerSwitchEditor>(
-      "switch-manager-switch-editor"
-    );
+    const editor = this.shadowRoot?.querySelector<
+      SwitchManagerSwitchEditor | SwitchManagerChangeDevice
+    >("switch-manager-switch-editor, switch-manager-change-device");
     // Never throw away unsaved work.
     if (editor?.isDirty || hasUnsavedDialogInput()) return;
     if (hasOpenDialog()) {
@@ -194,6 +198,15 @@ export class SwitchManagerPanel extends LitElement {
   render() {
     if (!this._componentsLoaded) {
       return html`<div class="loading">Loading…</div>`;
+    }
+    if (this._params.action === "change") {
+      return html`
+        <switch-manager-change-device
+          .hass=${this.hass}
+          .narrow=${this.narrow}
+          .params=${this._params}
+        ></switch-manager-change-device>
+      `;
     }
     if ("action" in this._params) {
       return html`

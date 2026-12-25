@@ -13,7 +13,7 @@ from homeassistant.helpers.script import Script
 from .schema import SWITCH_MANAGER_CONFIG_SCHEMA
 from .helpers import _get_blueprint, _get_switch_config, _remove_switch_config, _set_switch_config
 from .const import DOMAIN, CONF_BLUEPRINTS, CONF_MANAGED_SWITCHES, CONF_STORE
-from .models import ManagedSwitchConfig, reconcile_buttons_with_blueprint, async_discover_zigbee2mqtt_instances
+from .models import Blueprint, ManagedSwitchConfig, transfer_buttons, reconcile_buttons_with_blueprint, async_discover_zigbee2mqtt_instances
 
 async def async_setup_connections( hass ):
   
@@ -137,6 +137,16 @@ async def async_setup_connections( hass ):
 
         if msg['config'].get('id'):
             config = _get_switch_config( hass, msg['config'].get('id') )
+            # An editor left open from before a device change must not write the old
+            # device's layout over the new one.
+            current = config.blueprint.id if config.valid_blueprint else config.blueprint
+            if msg['config']['blueprint'] != current:
+                connection.send_error(
+                    msg['id'],
+                    'blueprint_changed',
+                    'This switch now uses a different blueprint, open it again'
+                )
+                return
             if msg['fix_mismatch']:
                 if not config.valid_blueprint:
                     connection.send_error( 
@@ -167,6 +177,51 @@ async def async_setup_connections( hass ):
 
         await store.set_managed_switch( config )    
         
+        connection.send_result( msg['id'], {
+            "config_id": config.id,
+            "config": config
+        })
+
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({
+        vol.Required("type"): "switch_manager/config/change_blueprint",
+        vol.Required("config_id"): cv.string,
+        vol.Required("blueprint"): cv.string,
+        vol.Required("identifier"): vol.All(cv.string, vol.Strip, vol.Length(min=1)),
+        vol.Required("transfers"): [{
+            vol.Required("from"): vol.All([cv.positive_int], vol.Length(min=2, max=2)),
+            vol.Required("to"): vol.Any(None, vol.All([cv.positive_int], vol.Length(min=2, max=2))),
+        }]
+    })
+    @websocket_api.async_response
+    async def websocket_change_blueprint(
+        hass: HomeAssistant,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        store = hass.data[DOMAIN][CONF_STORE]
+
+        config = _get_switch_config( hass, msg['config_id'] )
+        if not config:
+            connection.send_error( msg['id'], 'not_found', 'Switch not found' )
+            return
+        blueprint = _get_blueprint( hass, msg['blueprint'] )
+        # Without the old blueprint the configured actions are not loaded, and
+        # changing device would silently throw them away.
+        if not config.valid_blueprint or not isinstance(blueprint, Blueprint):
+            connection.send_error( msg['id'], 'blueprint_not_loaded', 'Blueprint is not loaded, check the logs' )
+            return
+
+        try:
+            buttons = transfer_buttons( config.buttons, blueprint, msg['transfers'] )
+        except ValueError as err:
+            connection.send_error( msg['id'], 'invalid_transfer', str(err) )
+            return
+
+        await config.change_blueprint( blueprint, msg['identifier'], buttons )
+        ir.async_delete_issue(hass, DOMAIN, f"switch_{config.id}_mismatch")
+        await store.set_managed_switch( config )
+
         connection.send_result( msg['id'], {
             "config_id": config.id,
             "config": config
@@ -341,6 +396,7 @@ async def async_setup_connections( hass ):
     websocket_api.async_register_command(hass, websocket_save_config)
     websocket_api.async_register_command(hass, websocket_toggle_config_enabled)
     websocket_api.async_register_command(hass, websocket_set_config_area)
+    websocket_api.async_register_command(hass, websocket_change_blueprint)
     websocket_api.async_register_command(hass, websocket_delete_config)
     websocket_api.async_register_command(hass, websocket_duplicate_config)
     websocket_api.async_register_command(hass, websocket_copy_from_list)

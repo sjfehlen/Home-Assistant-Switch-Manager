@@ -54,30 +54,50 @@ export async function dialogHistorySettled(): Promise<void> {
 
 let leaving = false;
 
-// One level up to the switch list: step back when the list is the entry behind
-// us, otherwise (deep link, opened from elsewhere) replace this entry with it,
-// so this never leaves the panel.
+function stepBack(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      window.removeEventListener("popstate", done);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, 1000);
+    window.addEventListener("popstate", done);
+    history.back();
+  });
+}
+
+const inSubView = () => location.pathname.startsWith(`${HOME_PATH}/`);
+const cameFromPanel = () => !!history.state?.from?.startsWith(HOME_PATH);
+
+// Back to the switch list: step back through the panel's own entries, otherwise
+// (deep link, opened from elsewhere) replace this entry, so this never leaves
+// the panel.
 export async function goHome(): Promise<void> {
   if (leaving) return;
   leaving = true;
   try {
     await dialogHistorySettled();
-    const path = location.pathname;
-    if (!path.startsWith(`${HOME_PATH}/`)) return;
-    if (history.state?.from === HOME_PATH) {
-      await new Promise<void>((resolve) => {
-        const done = () => {
-          window.removeEventListener("popstate", done);
-          clearTimeout(timer);
-          resolve();
-        };
-        const timer = setTimeout(done, 1000);
-        window.addEventListener("popstate", done);
-        history.back();
-      });
-    } else {
-      navigate(HOME_PATH, true);
+    for (let level = 0; level < 5 && inSubView(); level++) {
+      if (!cameFromPanel()) {
+        navigate(HOME_PATH, true);
+        break;
+      }
+      await stepBack();
     }
+  } finally {
+    leaving = false;
+  }
+}
+
+// One view up: the panel view we came from, or `fallback` in place.
+export async function goBack(fallback: string): Promise<void> {
+  if (leaving) return;
+  leaving = true;
+  try {
+    await dialogHistorySettled();
+    if (cameFromPanel()) await stepBack();
+    else navigate(fallback, true);
   } finally {
     leaving = false;
   }

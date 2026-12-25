@@ -98,6 +98,10 @@ The panel screenshots are rendered with demo data; the action rows in them are a
 * After 5 minutes without interaction the panel returns to the switch list, unless the editor or a dialog has unsaved changes. Within that time, reopening the panel shows the switch you were on.
 
 
+#### Change device
+
+Swapping a remote for another model? Choose **Change device** in the switch's menu (in the list or the editor), pick the new blueprint, and check where each configured action will go. Actions are matched by name and button; anything without a clear match waits for you to pick a destination or **Don't transfer**. Enter the new device's identifier (or press **Detect**) and save. Name, room, description, variables and the enabled state are kept, rotation is reset, and nothing changes until you save.
+
 ## How to install
 
 ### Option 1: HACS (recommended)

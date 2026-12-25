@@ -747,6 +747,48 @@ def reconcile_buttons_with_blueprint( blueprint, buttons_config ) -> list:
         buttons.append(button)
     return buttons
 
+def transfer_buttons( buttons, blueprint, transfers ) -> list:
+    """Lay the configured sequences out on another blueprint.
+
+    `buttons` are the switch's current ManagedSwitchConfigButtons and `transfers`
+    a list of {'from': [button, action], 'to': [button, action] or None}. Every
+    action with a sequence has to be listed exactly once (None leaves it behind on
+    purpose) and no two may land on the same place, so nothing is lost by accident.
+    Raises ValueError otherwise.
+    """
+    sources = {
+        (b, a): action
+        for b, button in enumerate(buttons)
+        for a, action in enumerate(button.actions)
+        if action.sequence
+    }
+    listed = [ tuple(transfer['from']) for transfer in transfers ]
+    if len(listed) != len(set(listed)) or set(listed) != set(sources):
+        raise ValueError("The switch's actions have changed, start the device change again")
+
+    layout = [
+        { 'actions': [ { 'mode': DEFAULT_SCRIPT_MODE, 'sequence': [] } for _ in button.actions ] }
+        for button in blueprint.buttons
+    ]
+    used = set()
+    for transfer in transfers:
+        if transfer['to'] is None:
+            continue
+        target = tuple(transfer['to'])
+        if (len(target) != 2 or not 0 <= target[0] < len(blueprint.buttons)
+                or not 0 <= target[1] < len(blueprint.buttons[target[0]].actions)):
+            raise ValueError("The new device does not have that button or action")
+        if target in used:
+            raise ValueError("Two actions cannot be transferred to the same place")
+        used.add(target)
+
+        action = copy.deepcopy( sources[tuple(transfer['from'])].as_dict() )
+        if blueprint.buttons[target[0]].actions[target[1]].release_index is None:
+            # Nothing on the new device can end a "repeat until release" run
+            action['loop'] = False
+        layout[target[0]]['actions'][target[1]] = action
+    return layout
+
 class ManagedSwitchConfig:
 
     # Allow the switch to be created so it can be deleted or fixed via GUI
@@ -782,6 +824,17 @@ class ManagedSwitchConfig:
         self.button_last_state = []
         self.buildButtons( config.get('buttons') )
         
+    async def change_blueprint( self, blueprint: Blueprint, identifier: str, buttons_config: list ):
+        """Move this switch to another device; name, room, variables etc. stay."""
+        # Drop the old device's listeners and scripts before anything changes
+        self.unload()
+        self.setBlueprint( blueprint )
+        self.identifier = identifier
+        self.rotate = 0
+        self.button_last_state = []
+        self.buildButtons( buttons_config )
+        await self.start()
+
     def setBlueprint( self, blueprint: Blueprint, buttons_config = None ):
         self.blueprint = blueprint
         self.valid_blueprint = type(blueprint) is Blueprint

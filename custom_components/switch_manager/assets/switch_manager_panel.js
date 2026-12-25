@@ -1,4 +1,4 @@
-function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPropertyDescriptor(e,i):s;if("object"==typeof Reflect&&"function"==typeof Reflect.decorate)a=Reflect.decorate(t,e,i,s);else for(var n=t.length-1;n>=0;n--)(o=t[n])&&(a=(r<3?o(a):r>3?o(e,i,a):o(e,i))||a);return r>3&&a&&Object.defineProperty(e,i,a),a}"function"==typeof SuppressedError&&SuppressedError;const e=globalThis,i=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,s=Symbol(),o=new WeakMap;let r=class{constructor(t,e,i){if(this._$cssResult$=!0,i!==s)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o;const e=this.t;if(i&&void 0===t){const i=void 0!==e&&1===e.length;i&&(t=o.get(e)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),i&&o.set(e,t))}return t}toString(){return this.cssText}};const a=(t,...e)=>{const i=1===t.length?t[0]:e.reduce((e,i,s)=>e+(t=>{if(!0===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+t[s+1],t[0]);return new r(i,t,s)},n=i?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const i of t.cssRules)e+=i.cssText;return(t=>new r("string"==typeof t?t:t+"",void 0,s))(e)})(t):t,{is:c,defineProperty:l,getOwnPropertyDescriptor:h,getOwnPropertyNames:d,getOwnPropertySymbols:p,getPrototypeOf:u}=Object,g=globalThis,_=g.trustedTypes,m=_?_.emptyScript:"",v=g.reactiveElementPolyfillSupport,b=(t,e)=>t,f={toAttribute(t,e){switch(e){case Boolean:t=t?m:null;break;case Object:case Array:t=null==t?t:JSON.stringify(t)}return t},fromAttribute(t,e){let i=t;switch(e){case Boolean:i=null!==t;break;case Number:i=null===t?null:Number(t);break;case Object:case Array:try{i=JSON.parse(t)}catch(t){i=null}}return i}},y=(t,e)=>!c(t,e),x={attribute:!0,type:String,converter:f,reflect:!1,useDefault:!1,hasChanged:y};Symbol.metadata??=Symbol("metadata"),g.litPropertyMetadata??=new WeakMap;let w=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=x){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){const i=Symbol(),s=this.getPropertyDescriptor(t,i,e);void 0!==s&&l(this.prototype,t,s)}}static getPropertyDescriptor(t,e,i){const{get:s,set:o}=h(this.prototype,t)??{get(){return this[e]},set(t){this[e]=t}};return{get:s,set(e){const r=s?.call(this);o?.call(this,e),this.requestUpdate(t,r,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??x}static _$Ei(){if(this.hasOwnProperty(b("elementProperties")))return;const t=u(this);t.finalize(),void 0!==t.l&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(b("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(b("properties"))){const t=this.properties,e=[...d(t),...p(t)];for(const i of e)this.createProperty(i,t[i])}const t=this[Symbol.metadata];if(null!==t){const e=litPropertyMetadata.get(t);if(void 0!==e)for(const[t,i]of e)this.elementProperties.set(t,i)}this._$Eh=new Map;for(const[t,e]of this.elementProperties){const i=this._$Eu(t,e);void 0!==i&&this._$Eh.set(i,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){const e=[];if(Array.isArray(t)){const i=new Set(t.flat(1/0).reverse());for(const t of i)e.unshift(n(t))}else void 0!==t&&e.push(n(t));return e}static _$Eu(t,e){const i=e.attribute;return!1===i?void 0:"string"==typeof i?i:"string"==typeof t?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),void 0!==this.renderRoot&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){const t=new Map,e=this.constructor.elementProperties;for(const i of e.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t)}createRenderRoot(){const t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((t,s)=>{if(i)t.adoptedStyleSheets=s.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(const i of s){const s=document.createElement("style"),o=e.litNonce;void 0!==o&&s.setAttribute("nonce",o),s.textContent=i.cssText,t.appendChild(s)}})(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,i){this._$AK(t,i)}_$ET(t,e){const i=this.constructor.elementProperties.get(t),s=this.constructor._$Eu(t,i);if(void 0!==s&&!0===i.reflect){const o=(void 0!==i.converter?.toAttribute?i.converter:f).toAttribute(e,i.type);this._$Em=t,null==o?this.removeAttribute(s):this.setAttribute(s,o),this._$Em=null}}_$AK(t,e){const i=this.constructor,s=i._$Eh.get(t);if(void 0!==s&&this._$Em!==s){const t=i.getPropertyOptions(s),o="function"==typeof t.converter?{fromAttribute:t.converter}:void 0!==t.converter?.fromAttribute?t.converter:f;this._$Em=s;const r=o.fromAttribute(e,t.type);this[s]=r??this._$Ej?.get(s)??r,this._$Em=null}}requestUpdate(t,e,i,s=!1,o){if(void 0!==t){const r=this.constructor;if(!1===s&&(o=this[t]),i??=r.getPropertyOptions(t),!((i.hasChanged??y)(o,e)||i.useDefault&&i.reflect&&o===this._$Ej?.get(t)&&!this.hasAttribute(r._$Eu(t,i))))return;this.C(t,e,i)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(t,e,{useDefault:i,reflect:s,wrapped:o},r){i&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,r??e??this[t]),!0!==o||void 0!==r)||(this._$AL.has(t)||(this.hasUpdated||i||(e=void 0),this._$AL.set(t,e)),!0===s&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}const t=this.scheduleUpdate();return null!=t&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[t,e]of this._$Ep)this[t]=e;this._$Ep=void 0}const t=this.constructor.elementProperties;if(t.size>0)for(const[e,i]of t){const{wrapped:t}=i,s=this[e];!0!==t||this._$AL.has(e)||void 0===s||this.C(e,void 0,i,s)}}let t=!1;const e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(t=>t.hostUpdate?.()),this.update(e)):this._$EM()}catch(e){throw t=!1,this._$EM(),e}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(t){}firstUpdated(t){}};w.elementStyles=[],w.shadowRootOptions={mode:"open"},w[b("elementProperties")]=new Map,w[b("finalized")]=new Map,v?.({ReactiveElement:w}),(g.reactiveElementVersions??=[]).push("2.1.2");const $=globalThis,C=t=>t,A=$.trustedTypes,k=A?A.createPolicy("lit-html",{createHTML:t=>t}):void 0,S="$lit$",H=`lit$${Math.random().toFixed(9).slice(2)}$`,V="?"+H,L=`<${V}>`,E=document,M=()=>E.createComment(""),D=t=>null===t||"object"!=typeof t&&"function"!=typeof t,T=Array.isArray,R="[ \t\n\f\r]",B=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,P=/-->/g,N=/>/g,z=RegExp(`>|${R}(?:([^\\s"'>=/]+)(${R}*=${R}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),O=/'/g,q=/"/g,U=/^(?:script|style|textarea|title)$/i,I=(t=>(e,...i)=>({_$litType$:t,strings:e,values:i}))(1),j=Symbol.for("lit-noChange"),Z=Symbol.for("lit-nothing"),W=new WeakMap,K=E.createTreeWalker(E,129);function J(t,e){if(!T(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==k?k.createHTML(e):e}const F=(t,e)=>{const i=t.length-1,s=[];let o,r=2===e?"<svg>":3===e?"<math>":"",a=B;for(let e=0;e<i;e++){const i=t[e];let n,c,l=-1,h=0;for(;h<i.length&&(a.lastIndex=h,c=a.exec(i),null!==c);)h=a.lastIndex,a===B?"!--"===c[1]?a=P:void 0!==c[1]?a=N:void 0!==c[2]?(U.test(c[2])&&(o=RegExp("</"+c[2],"g")),a=z):void 0!==c[3]&&(a=z):a===z?">"===c[0]?(a=o??B,l=-1):void 0===c[1]?l=-2:(l=a.lastIndex-c[2].length,n=c[1],a=void 0===c[3]?z:'"'===c[3]?q:O):a===q||a===O?a=z:a===P||a===N?a=B:(a=z,o=void 0);const d=a===z&&t[e+1].startsWith("/>")?" ":"";r+=a===B?i+L:l>=0?(s.push(n),i.slice(0,l)+S+i.slice(l)+H+d):i+H+(-2===l?e:d)}return[J(t,r+(t[i]||"<?>")+(2===e?"</svg>":3===e?"</math>":"")),s]};class G{constructor({strings:t,_$litType$:e},i){let s;this.parts=[];let o=0,r=0;const a=t.length-1,n=this.parts,[c,l]=F(t,e);if(this.el=G.createElement(c,i),K.currentNode=this.el.content,2===e||3===e){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes)}for(;null!==(s=K.nextNode())&&n.length<a;){if(1===s.nodeType){if(s.hasAttributes())for(const t of s.getAttributeNames())if(t.endsWith(S)){const e=l[r++],i=s.getAttribute(t).split(H),a=/([.?@])?(.*)/.exec(e);n.push({type:1,index:o,name:a[2],strings:i,ctor:"."===a[1]?et:"?"===a[1]?it:"@"===a[1]?st:tt}),s.removeAttribute(t)}else t.startsWith(H)&&(n.push({type:6,index:o}),s.removeAttribute(t));if(U.test(s.tagName)){const t=s.textContent.split(H),e=t.length-1;if(e>0){s.textContent=A?A.emptyScript:"";for(let i=0;i<e;i++)s.append(t[i],M()),K.nextNode(),n.push({type:2,index:++o});s.append(t[e],M())}}}else if(8===s.nodeType)if(s.data===V)n.push({type:2,index:o});else{let t=-1;for(;-1!==(t=s.data.indexOf(H,t+1));)n.push({type:7,index:o}),t+=H.length-1}o++}}static createElement(t,e){const i=E.createElement("template");return i.innerHTML=t,i}}function Q(t,e,i=t,s){if(e===j)return e;let o=void 0!==s?i._$Co?.[s]:i._$Cl;const r=D(e)?void 0:e._$litDirective$;return o?.constructor!==r&&(o?._$AO?.(!1),void 0===r?o=void 0:(o=new r(t),o._$AT(t,i,s)),void 0!==s?(i._$Co??=[])[s]=o:i._$Cl=o),void 0!==o&&(e=Q(t,o._$AS(t,e.values),o,s)),e}class Y{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:e},parts:i}=this._$AD,s=(t?.creationScope??E).importNode(e,!0);K.currentNode=s;let o=K.nextNode(),r=0,a=0,n=i[0];for(;void 0!==n;){if(r===n.index){let e;2===n.type?e=new X(o,o.nextSibling,this,t):1===n.type?e=new n.ctor(o,n.name,n.strings,this,t):6===n.type&&(e=new ot(o,this,t)),this._$AV.push(e),n=i[++a]}r!==n?.index&&(o=K.nextNode(),r++)}return K.currentNode=E,s}p(t){let e=0;for(const i of this._$AV)void 0!==i&&(void 0!==i.strings?(i._$AI(t,i,e),e+=i.strings.length-2):i._$AI(t[e])),e++}}class X{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,i,s){this.type=2,this._$AH=Z,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=i,this.options=s,this._$Cv=s?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode;const e=this._$AM;return void 0!==e&&11===t?.nodeType&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=Q(this,t,e),D(t)?t===Z||null==t||""===t?(this._$AH!==Z&&this._$AR(),this._$AH=Z):t!==this._$AH&&t!==j&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):(t=>T(t)||"function"==typeof t?.[Symbol.iterator])(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==Z&&D(this._$AH)?this._$AA.nextSibling.data=t:this.T(E.createTextNode(t)),this._$AH=t}$(t){const{values:e,_$litType$:i}=t,s="number"==typeof i?this._$AC(t):(void 0===i.el&&(i.el=G.createElement(J(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===s)this._$AH.p(e);else{const t=new Y(s,this),i=t.u(this.options);t.p(e),this.T(i),this._$AH=t}}_$AC(t){let e=W.get(t.strings);return void 0===e&&W.set(t.strings,e=new G(t)),e}k(t){T(this._$AH)||(this._$AH=[],this._$AR());const e=this._$AH;let i,s=0;for(const o of t)s===e.length?e.push(i=new X(this.O(M()),this.O(M()),this,this.options)):i=e[s],i._$AI(o),s++;s<e.length&&(this._$AR(i&&i._$AB.nextSibling,s),e.length=s)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){const e=C(t).nextSibling;C(t).remove(),t=e}}setConnected(t){void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t))}}class tt{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,i,s,o){this.type=1,this._$AH=Z,this._$AN=void 0,this.element=t,this.name=e,this._$AM=s,this.options=o,i.length>2||""!==i[0]||""!==i[1]?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=Z}_$AI(t,e=this,i,s){const o=this.strings;let r=!1;if(void 0===o)t=Q(this,t,e,0),r=!D(t)||t!==this._$AH&&t!==j,r&&(this._$AH=t);else{const s=t;let a,n;for(t=o[0],a=0;a<o.length-1;a++)n=Q(this,s[i+a],e,a),n===j&&(n=this._$AH[a]),r||=!D(n)||n!==this._$AH[a],n===Z?t=Z:t!==Z&&(t+=(n??"")+o[a+1]),this._$AH[a]=n}r&&!s&&this.j(t)}j(t){t===Z?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}}class et extends tt{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===Z?void 0:t}}class it extends tt{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==Z)}}class st extends tt{constructor(t,e,i,s,o){super(t,e,i,s,o),this.type=5}_$AI(t,e=this){if((t=Q(this,t,e,0)??Z)===j)return;const i=this._$AH,s=t===Z&&i!==Z||t.capture!==i.capture||t.once!==i.once||t.passive!==i.passive,o=t!==Z&&(i===Z||s);s&&this.element.removeEventListener(this.name,this,i),o&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}}class ot{constructor(t,e,i){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(t){Q(this,t)}}const rt=$.litHtmlPolyfillSupport;rt?.(G,X),($.litHtmlVersions??=[]).push("3.3.2");const at=globalThis;let nt=class extends w{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){const e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=((t,e,i)=>{const s=i?.renderBefore??e;let o=s._$litPart$;if(void 0===o){const t=i?.renderBefore??null;s._$litPart$=o=new X(e.insertBefore(M(),t),t,void 0,i??{})}return o._$AI(t),o})(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return j}};nt._$litElement$=!0,nt.finalized=!0,at.litElementHydrateSupport?.({LitElement:nt});const ct=at.litElementPolyfillSupport;ct?.({LitElement:nt}),(at.litElementVersions??=[]).push("4.2.2");const lt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}):customElements.define(t,e)},ht={attribute:!0,type:String,converter:f,reflect:!1,hasChanged:y},dt=(t=ht,e,i)=>{const{kind:s,metadata:o}=i;let r=globalThis.litPropertyMetadata.get(o);if(void 0===r&&globalThis.litPropertyMetadata.set(o,r=new Map),"setter"===s&&((t=Object.create(t)).wrapped=!0),r.set(i.name,t),"accessor"===s){const{name:s}=i;return{set(i){const o=e.get.call(this);e.set.call(this,i),this.requestUpdate(s,o,t,!0,i)},init(e){return void 0!==e&&this.C(s,void 0,t,e),e}}}if("setter"===s){const{name:s}=i;return function(i){const o=this[s];e.call(this,i),this.requestUpdate(s,o,t,!0,i)}}throw Error("Unsupported decorator location: "+s)};function pt(t){return(e,i)=>"object"==typeof i?dt(t,e,i):((t,e,i)=>{const s=e.hasOwnProperty(i);return e.constructor.createProperty(i,t),s?Object.getOwnPropertyDescriptor(e,i):void 0})(t,e,i)}function ut(t){return pt({...t,state:!0,attribute:!1})}const gt=(t,e,i)=>(i.configurable=!0,i.enumerable=!0,Reflect.decorate&&"object"!=typeof e&&Object.defineProperty(t,e,i),i);function _t(t,e){return(i,s,o)=>{const r=e=>e.renderRoot?.querySelector(t)??null;if(e){const{get:t,set:e}="object"==typeof s?i:o??(()=>{const t=Symbol();return{get(){return this[t]},set(e){this[t]=e}}})();return gt(i,s,{get(){let i=t.call(this);return void 0===i&&(i=r(this),(null!==i||this.hasUpdated)&&e.call(this,i)),i}})}return gt(i,s,{get(){return r(this)}})}}function mt(t,e){return Promise.race([t,new Promise((t,i)=>setTimeout(()=>i(new Error(`Timeout ${e}`)),1e4))])}const vt="switch_manager",bt=["single","restart","queued","parallel"];function ft(t){return t?`/${vt}/${t}`:`/${vt}`}const yt=(()=>{try{return new URL(import.meta.url).search}catch{return""}})();function xt(t){return`/assets/${vt}/${t}${yt}`}function wt(t){return`${vt}/${t}`}const $t=`/${vt}`;function Ct(t,e=!1){e?history.replaceState(history.state,"",t):history.pushState({from:location.pathname},"",t),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:e}}))}async function At(){const t=Date.now();for(await new Promise(t=>setTimeout(t));history.state?.dialog&&Date.now()-t<1e3;)await new Promise(t=>setTimeout(t,10))}let kt=!1;async function St(){if(!kt){kt=!0;try{await At();if(!location.pathname.startsWith(`${$t}/`))return;history.state?.from===$t?await new Promise(t=>{const e=()=>{window.removeEventListener("popstate",e),clearTimeout(i),t()},i=setTimeout(e,1e3);window.addEventListener("popstate",e),history.back()}):Ct($t,!0)}finally{kt=!1}}}const Ht=new Set;function Vt(t){Ht.add(t)}function Lt(t,e,i){const s=new CustomEvent(e,{bubbles:!0,composed:!0,detail:i});t.dispatchEvent(s)}function Et(t){Ht.delete(t),Lt(t,"dialog-closed",{dialog:t.localName})}function Mt(t,e){Lt(t,"hass-notification",{message:e})}function Dt(t,e,i,s){Lt(t,"show-dialog",{dialogTag:e,dialogImport:i,dialogParams:s})}let Tt=class extends nt{constructor(){super(...arguments),this.heading="",this.wide=!1,this._pressOnBackdrop=!1,this._onKeydown=t=>{"Escape"===t.key&&this._close()}}connectedCallback(){super.connectedCallback(),document.addEventListener("keydown",this._onKeydown)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("keydown",this._onKeydown)}render(){return I`
+function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPropertyDescriptor(e,i):s;if("object"==typeof Reflect&&"function"==typeof Reflect.decorate)a=Reflect.decorate(t,e,i,s);else for(var n=t.length-1;n>=0;n--)(o=t[n])&&(a=(r<3?o(a):r>3?o(e,i,a):o(e,i))||a);return r>3&&a&&Object.defineProperty(e,i,a),a}"function"==typeof SuppressedError&&SuppressedError;const e=globalThis,i=e.ShadowRoot&&(void 0===e.ShadyCSS||e.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,s=Symbol(),o=new WeakMap;let r=class{constructor(t,e,i){if(this._$cssResult$=!0,i!==s)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o;const e=this.t;if(i&&void 0===t){const i=void 0!==e&&1===e.length;i&&(t=o.get(e)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),i&&o.set(e,t))}return t}toString(){return this.cssText}};const a=(t,...e)=>{const i=1===t.length?t[0]:e.reduce((e,i,s)=>e+(t=>{if(!0===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+t[s+1],t[0]);return new r(i,t,s)},n=i?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const i of t.cssRules)e+=i.cssText;return(t=>new r("string"==typeof t?t:t+"",void 0,s))(e)})(t):t,{is:c,defineProperty:l,getOwnPropertyDescriptor:h,getOwnPropertyNames:d,getOwnPropertySymbols:p,getPrototypeOf:u}=Object,g=globalThis,_=g.trustedTypes,m=_?_.emptyScript:"",v=g.reactiveElementPolyfillSupport,b=(t,e)=>t,f={toAttribute(t,e){switch(e){case Boolean:t=t?m:null;break;case Object:case Array:t=null==t?t:JSON.stringify(t)}return t},fromAttribute(t,e){let i=t;switch(e){case Boolean:i=null!==t;break;case Number:i=null===t?null:Number(t);break;case Object:case Array:try{i=JSON.parse(t)}catch(t){i=null}}return i}},y=(t,e)=>!c(t,e),x={attribute:!0,type:String,converter:f,reflect:!1,useDefault:!1,hasChanged:y};Symbol.metadata??=Symbol("metadata"),g.litPropertyMetadata??=new WeakMap;let w=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=x){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){const i=Symbol(),s=this.getPropertyDescriptor(t,i,e);void 0!==s&&l(this.prototype,t,s)}}static getPropertyDescriptor(t,e,i){const{get:s,set:o}=h(this.prototype,t)??{get(){return this[e]},set(t){this[e]=t}};return{get:s,set(e){const r=s?.call(this);o?.call(this,e),this.requestUpdate(t,r,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??x}static _$Ei(){if(this.hasOwnProperty(b("elementProperties")))return;const t=u(this);t.finalize(),void 0!==t.l&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(b("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(b("properties"))){const t=this.properties,e=[...d(t),...p(t)];for(const i of e)this.createProperty(i,t[i])}const t=this[Symbol.metadata];if(null!==t){const e=litPropertyMetadata.get(t);if(void 0!==e)for(const[t,i]of e)this.elementProperties.set(t,i)}this._$Eh=new Map;for(const[t,e]of this.elementProperties){const i=this._$Eu(t,e);void 0!==i&&this._$Eh.set(i,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){const e=[];if(Array.isArray(t)){const i=new Set(t.flat(1/0).reverse());for(const t of i)e.unshift(n(t))}else void 0!==t&&e.push(n(t));return e}static _$Eu(t,e){const i=e.attribute;return!1===i?void 0:"string"==typeof i?i:"string"==typeof t?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this))}addController(t){(this._$EO??=new Set).add(t),void 0!==this.renderRoot&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){const t=new Map,e=this.constructor.elementProperties;for(const i of e.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t)}createRenderRoot(){const t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((t,s)=>{if(i)t.adoptedStyleSheets=s.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(const i of s){const s=document.createElement("style"),o=e.litNonce;void 0!==o&&s.setAttribute("nonce",o),s.textContent=i.cssText,t.appendChild(s)}})(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(t=>t.hostConnected?.())}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.())}attributeChangedCallback(t,e,i){this._$AK(t,i)}_$ET(t,e){const i=this.constructor.elementProperties.get(t),s=this.constructor._$Eu(t,i);if(void 0!==s&&!0===i.reflect){const o=(void 0!==i.converter?.toAttribute?i.converter:f).toAttribute(e,i.type);this._$Em=t,null==o?this.removeAttribute(s):this.setAttribute(s,o),this._$Em=null}}_$AK(t,e){const i=this.constructor,s=i._$Eh.get(t);if(void 0!==s&&this._$Em!==s){const t=i.getPropertyOptions(s),o="function"==typeof t.converter?{fromAttribute:t.converter}:void 0!==t.converter?.fromAttribute?t.converter:f;this._$Em=s;const r=o.fromAttribute(e,t.type);this[s]=r??this._$Ej?.get(s)??r,this._$Em=null}}requestUpdate(t,e,i,s=!1,o){if(void 0!==t){const r=this.constructor;if(!1===s&&(o=this[t]),i??=r.getPropertyOptions(t),!((i.hasChanged??y)(o,e)||i.useDefault&&i.reflect&&o===this._$Ej?.get(t)&&!this.hasAttribute(r._$Eu(t,i))))return;this.C(t,e,i)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(t,e,{useDefault:i,reflect:s,wrapped:o},r){i&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,r??e??this[t]),!0!==o||void 0!==r)||(this._$AL.has(t)||(this.hasUpdated||i||(e=void 0),this._$AL.set(t,e)),!0===s&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}const t=this.scheduleUpdate();return null!=t&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[t,e]of this._$Ep)this[t]=e;this._$Ep=void 0}const t=this.constructor.elementProperties;if(t.size>0)for(const[e,i]of t){const{wrapped:t}=i,s=this[e];!0!==t||this._$AL.has(e)||void 0===s||this.C(e,void 0,i,s)}}let t=!1;const e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach(t=>t.hostUpdate?.()),this.update(e)):this._$EM()}catch(e){throw t=!1,this._$EM(),e}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(t){}firstUpdated(t){}};w.elementStyles=[],w.shadowRootOptions={mode:"open"},w[b("elementProperties")]=new Map,w[b("finalized")]=new Map,v?.({ReactiveElement:w}),(g.reactiveElementVersions??=[]).push("2.1.2");const $=globalThis,C=t=>t,k=$.trustedTypes,A=k?k.createPolicy("lit-html",{createHTML:t=>t}):void 0,S="$lit$",L=`lit$${Math.random().toFixed(9).slice(2)}$`,V="?"+L,H=`<${V}>`,E=document,M=()=>E.createComment(""),D=t=>null===t||"object"!=typeof t&&"function"!=typeof t,T=Array.isArray,B="[ \t\n\f\r]",N=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,z=/-->/g,P=/>/g,R=RegExp(`>|${B}(?:([^\\s"'>=/]+)(${B}*=${B}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),q=/'/g,O=/"/g,I=/^(?:script|style|textarea|title)$/i,U=t=>(e,...i)=>({_$litType$:t,strings:e,values:i}),j=U(1),Z=U(2),W=Symbol.for("lit-noChange"),K=Symbol.for("lit-nothing"),F=new WeakMap,J=E.createTreeWalker(E,129);function G(t,e){if(!T(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==A?A.createHTML(e):e}const Q=(t,e)=>{const i=t.length-1,s=[];let o,r=2===e?"<svg>":3===e?"<math>":"",a=N;for(let e=0;e<i;e++){const i=t[e];let n,c,l=-1,h=0;for(;h<i.length&&(a.lastIndex=h,c=a.exec(i),null!==c);)h=a.lastIndex,a===N?"!--"===c[1]?a=z:void 0!==c[1]?a=P:void 0!==c[2]?(I.test(c[2])&&(o=RegExp("</"+c[2],"g")),a=R):void 0!==c[3]&&(a=R):a===R?">"===c[0]?(a=o??N,l=-1):void 0===c[1]?l=-2:(l=a.lastIndex-c[2].length,n=c[1],a=void 0===c[3]?R:'"'===c[3]?O:q):a===O||a===q?a=R:a===z||a===P?a=N:(a=R,o=void 0);const d=a===R&&t[e+1].startsWith("/>")?" ":"";r+=a===N?i+H:l>=0?(s.push(n),i.slice(0,l)+S+i.slice(l)+L+d):i+L+(-2===l?e:d)}return[G(t,r+(t[i]||"<?>")+(2===e?"</svg>":3===e?"</math>":"")),s]};class Y{constructor({strings:t,_$litType$:e},i){let s;this.parts=[];let o=0,r=0;const a=t.length-1,n=this.parts,[c,l]=Q(t,e);if(this.el=Y.createElement(c,i),J.currentNode=this.el.content,2===e||3===e){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes)}for(;null!==(s=J.nextNode())&&n.length<a;){if(1===s.nodeType){if(s.hasAttributes())for(const t of s.getAttributeNames())if(t.endsWith(S)){const e=l[r++],i=s.getAttribute(t).split(L),a=/([.?@])?(.*)/.exec(e);n.push({type:1,index:o,name:a[2],strings:i,ctor:"."===a[1]?st:"?"===a[1]?ot:"@"===a[1]?rt:it}),s.removeAttribute(t)}else t.startsWith(L)&&(n.push({type:6,index:o}),s.removeAttribute(t));if(I.test(s.tagName)){const t=s.textContent.split(L),e=t.length-1;if(e>0){s.textContent=k?k.emptyScript:"";for(let i=0;i<e;i++)s.append(t[i],M()),J.nextNode(),n.push({type:2,index:++o});s.append(t[e],M())}}}else if(8===s.nodeType)if(s.data===V)n.push({type:2,index:o});else{let t=-1;for(;-1!==(t=s.data.indexOf(L,t+1));)n.push({type:7,index:o}),t+=L.length-1}o++}}static createElement(t,e){const i=E.createElement("template");return i.innerHTML=t,i}}function X(t,e,i=t,s){if(e===W)return e;let o=void 0!==s?i._$Co?.[s]:i._$Cl;const r=D(e)?void 0:e._$litDirective$;return o?.constructor!==r&&(o?._$AO?.(!1),void 0===r?o=void 0:(o=new r(t),o._$AT(t,i,s)),void 0!==s?(i._$Co??=[])[s]=o:i._$Cl=o),void 0!==o&&(e=X(t,o._$AS(t,e.values),o,s)),e}class tt{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:e},parts:i}=this._$AD,s=(t?.creationScope??E).importNode(e,!0);J.currentNode=s;let o=J.nextNode(),r=0,a=0,n=i[0];for(;void 0!==n;){if(r===n.index){let e;2===n.type?e=new et(o,o.nextSibling,this,t):1===n.type?e=new n.ctor(o,n.name,n.strings,this,t):6===n.type&&(e=new at(o,this,t)),this._$AV.push(e),n=i[++a]}r!==n?.index&&(o=J.nextNode(),r++)}return J.currentNode=E,s}p(t){let e=0;for(const i of this._$AV)void 0!==i&&(void 0!==i.strings?(i._$AI(t,i,e),e+=i.strings.length-2):i._$AI(t[e])),e++}}class et{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,i,s){this.type=2,this._$AH=K,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=i,this.options=s,this._$Cv=s?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode;const e=this._$AM;return void 0!==e&&11===t?.nodeType&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=X(this,t,e),D(t)?t===K||null==t||""===t?(this._$AH!==K&&this._$AR(),this._$AH=K):t!==this._$AH&&t!==W&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):(t=>T(t)||"function"==typeof t?.[Symbol.iterator])(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==K&&D(this._$AH)?this._$AA.nextSibling.data=t:this.T(E.createTextNode(t)),this._$AH=t}$(t){const{values:e,_$litType$:i}=t,s="number"==typeof i?this._$AC(t):(void 0===i.el&&(i.el=Y.createElement(G(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===s)this._$AH.p(e);else{const t=new tt(s,this),i=t.u(this.options);t.p(e),this.T(i),this._$AH=t}}_$AC(t){let e=F.get(t.strings);return void 0===e&&F.set(t.strings,e=new Y(t)),e}k(t){T(this._$AH)||(this._$AH=[],this._$AR());const e=this._$AH;let i,s=0;for(const o of t)s===e.length?e.push(i=new et(this.O(M()),this.O(M()),this,this.options)):i=e[s],i._$AI(o),s++;s<e.length&&(this._$AR(i&&i._$AB.nextSibling,s),e.length=s)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t!==this._$AB;){const e=C(t).nextSibling;C(t).remove(),t=e}}setConnected(t){void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t))}}class it{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,i,s,o){this.type=1,this._$AH=K,this._$AN=void 0,this.element=t,this.name=e,this._$AM=s,this.options=o,i.length>2||""!==i[0]||""!==i[1]?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=K}_$AI(t,e=this,i,s){const o=this.strings;let r=!1;if(void 0===o)t=X(this,t,e,0),r=!D(t)||t!==this._$AH&&t!==W,r&&(this._$AH=t);else{const s=t;let a,n;for(t=o[0],a=0;a<o.length-1;a++)n=X(this,s[i+a],e,a),n===W&&(n=this._$AH[a]),r||=!D(n)||n!==this._$AH[a],n===K?t=K:t!==K&&(t+=(n??"")+o[a+1]),this._$AH[a]=n}r&&!s&&this.j(t)}j(t){t===K?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}}class st extends it{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===K?void 0:t}}class ot extends it{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==K)}}class rt extends it{constructor(t,e,i,s,o){super(t,e,i,s,o),this.type=5}_$AI(t,e=this){if((t=X(this,t,e,0)??K)===W)return;const i=this._$AH,s=t===K&&i!==K||t.capture!==i.capture||t.once!==i.once||t.passive!==i.passive,o=t!==K&&(i===K||s);s&&this.element.removeEventListener(this.name,this,i),o&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}}class at{constructor(t,e,i){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(t){X(this,t)}}const nt=$.litHtmlPolyfillSupport;nt?.(Y,et),($.litHtmlVersions??=[]).push("3.3.2");const ct=globalThis;let lt=class extends w{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){const e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=((t,e,i)=>{const s=i?.renderBefore??e;let o=s._$litPart$;if(void 0===o){const t=i?.renderBefore??null;s._$litPart$=o=new et(e.insertBefore(M(),t),t,void 0,i??{})}return o._$AI(t),o})(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return W}};lt._$litElement$=!0,lt.finalized=!0,ct.litElementHydrateSupport?.({LitElement:lt});const ht=ct.litElementPolyfillSupport;ht?.({LitElement:lt}),(ct.litElementVersions??=[]).push("4.2.2");const dt=t=>(e,i)=>{void 0!==i?i.addInitializer(()=>{customElements.define(t,e)}):customElements.define(t,e)},pt={attribute:!0,type:String,converter:f,reflect:!1,hasChanged:y},ut=(t=pt,e,i)=>{const{kind:s,metadata:o}=i;let r=globalThis.litPropertyMetadata.get(o);if(void 0===r&&globalThis.litPropertyMetadata.set(o,r=new Map),"setter"===s&&((t=Object.create(t)).wrapped=!0),r.set(i.name,t),"accessor"===s){const{name:s}=i;return{set(i){const o=e.get.call(this);e.set.call(this,i),this.requestUpdate(s,o,t,!0,i)},init(e){return void 0!==e&&this.C(s,void 0,t,e),e}}}if("setter"===s){const{name:s}=i;return function(i){const o=this[s];e.call(this,i),this.requestUpdate(s,o,t,!0,i)}}throw Error("Unsupported decorator location: "+s)};function gt(t){return(e,i)=>"object"==typeof i?ut(t,e,i):((t,e,i)=>{const s=e.hasOwnProperty(i);return e.constructor.createProperty(i,t),s?Object.getOwnPropertyDescriptor(e,i):void 0})(t,e,i)}function _t(t){return gt({...t,state:!0,attribute:!1})}const mt=(t,e,i)=>(i.configurable=!0,i.enumerable=!0,Reflect.decorate&&"object"!=typeof e&&Object.defineProperty(t,e,i),i);function vt(t,e){return(i,s,o)=>{const r=e=>e.renderRoot?.querySelector(t)??null;if(e){const{get:t,set:e}="object"==typeof s?i:o??(()=>{const t=Symbol();return{get(){return this[t]},set(e){this[t]=e}}})();return mt(i,s,{get(){let i=t.call(this);return void 0===i&&(i=r(this),(null!==i||this.hasUpdated)&&e.call(this,i)),i}})}return mt(i,s,{get(){return r(this)}})}}function bt(t,e){return Promise.race([t,new Promise((t,i)=>setTimeout(()=>i(new Error(`Timeout ${e}`)),1e4))])}const ft="switch_manager",yt=["single","restart","queued","parallel"];function xt(t){return t?`/${ft}/${t}`:`/${ft}`}const wt=(()=>{try{return new URL(import.meta.url).search}catch{return""}})();function $t(t){return`/assets/${ft}/${t}${wt}`}function Ct(t){return`${ft}/${t}`}const kt=`/${ft}`;function At(t,e=!1){e?history.replaceState(history.state,"",t):history.pushState({from:location.pathname},"",t),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:e}}))}async function St(){const t=Date.now();for(await new Promise(t=>setTimeout(t));history.state?.dialog&&Date.now()-t<1e3;)await new Promise(t=>setTimeout(t,10))}let Lt=!1;function Vt(){return new Promise(t=>{const e=()=>{window.removeEventListener("popstate",e),clearTimeout(i),t()},i=setTimeout(e,1e3);window.addEventListener("popstate",e),history.back()})}const Ht=()=>location.pathname.startsWith(`${kt}/`),Et=()=>!!history.state?.from?.startsWith(kt);async function Mt(){if(!Lt){Lt=!0;try{await St();for(let t=0;t<5&&Ht();t++){if(!Et()){At(kt,!0);break}await Vt()}}finally{Lt=!1}}}const Dt=new Set;function Tt(t){Dt.add(t)}function Bt(t,e,i){const s=new CustomEvent(e,{bubbles:!0,composed:!0,detail:i});t.dispatchEvent(s)}function Nt(t){Dt.delete(t),Bt(t,"dialog-closed",{dialog:t.localName})}function zt(t,e){Bt(t,"hass-notification",{message:e})}function Pt(t,e,i,s){Bt(t,"show-dialog",{dialogTag:e,dialogImport:i,dialogParams:s})}let Rt=class extends lt{constructor(){super(...arguments),this.heading="",this.wide=!1,this._pressOnBackdrop=!1,this._onKeydown=t=>{"Escape"===t.key&&this._close()}}connectedCallback(){super.connectedCallback(),document.addEventListener("keydown",this._onKeydown)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("keydown",this._onKeydown)}render(){return j`
       <div
         class="backdrop"
         @pointerdown=${this._onBackdropPress}
@@ -86,7 +86,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
       background: var(--error-color, #db4437);
       color: #fff;
     }
-  `}};t([pt()],Tt.prototype,"heading",void 0),t([pt({type:Boolean,reflect:!0})],Tt.prototype,"wide",void 0),Tt=t([lt("switch-manager-dialog")],Tt);const Rt=a`
+  `}};t([gt()],Rt.prototype,"heading",void 0),t([gt({type:Boolean,reflect:!0})],Rt.prototype,"wide",void 0),Rt=t([dt("switch-manager-dialog")],Rt);const qt=a`
   :host {
     display: block;
     font-family: var(--ha-font-family-body, Roboto, sans-serif);
@@ -133,7 +133,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
   .menu-item.warning ha-svg-icon {
     color: var(--error-color, #db4437);
   }
-`,Bt=a`
+`,Ot=a`
   .thumb {
     width: 56px;
     height: 56px;
@@ -158,8 +158,8 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
     width: 32px;
     height: 32px;
   }
-`;let Pt=class extends nt{constructor(){super(...arguments),this._blueprints=[],this._filter="",this._protocol="",this._loading=!1,this._error=""}showDialog(t){Vt(this),this._params=t,this.hass=this.parentElement?.hass||document.querySelector("home-assistant")?.hass,this._loadBlueprints()}closeDialog(){this._params&&(this._params=void 0,this._blueprints=[],this._filter="",this._protocol="",Et(this))}_protoKey(t){return"event_entity"===t.event_type?(t.service||"").toLowerCase():(t.event_type||"").split(/[._]/)[0]}async _loadBlueprints(){this._loading=!0,this._error="";try{const t=await this.hass.callWS({type:wt("blueprints")});this._blueprints=Object.values(t.blueprints)}catch(t){this._error=t?.message||"Could not load blueprints"}this._loading=!1}render(){if(!this._params)return I``;const t=new Map;for(const e of this._blueprints){const i=this._protoKey(e);i&&t.set(i,(t.get(i)||0)+1)}const e=[...t.entries()].sort((t,e)=>e[1]-t[1]),i=this._blueprints.filter(t=>{const e=!this._filter||t.name.toLowerCase().includes(this._filter.toLowerCase())||t.service.toLowerCase().includes(this._filter.toLowerCase()),i=!this._protocol||this._protoKey(t)===this._protocol;return e&&i});return I`
-      <switch-manager-dialog wide @closed=${this.closeDialog} heading="Select Blueprint">
+`;let It=class extends lt{constructor(){super(...arguments),this._blueprints=[],this._filter="",this._protocol="",this._loading=!1,this._error=""}showDialog(t){Tt(this),this._params=t,this.hass=this.parentElement?.hass||document.querySelector("home-assistant")?.hass,this._loadBlueprints()}closeDialog(){this._params&&(this._params=void 0,this._blueprints=[],this._filter="",this._protocol="",Nt(this))}_protoKey(t){return"event_entity"===t.event_type?(t.service||"").toLowerCase():(t.event_type||"").split(/[._]/)[0]}async _loadBlueprints(){this._loading=!0,this._error="";try{const t=await this.hass.callWS({type:Ct("blueprints")});this._blueprints=Object.values(t.blueprints)}catch(t){this._error=t?.message||"Could not load blueprints"}this._loading=!1}render(){if(!this._params)return j``;const t=new Map;for(const e of this._blueprints){const i=this._protoKey(e);i&&t.set(i,(t.get(i)||0)+1)}const e=[...t.entries()].sort((t,e)=>e[1]-t[1]),i=this._blueprints.filter(t=>{const e=!this._filter||t.name.toLowerCase().includes(this._filter.toLowerCase())||t.service.toLowerCase().includes(this._filter.toLowerCase()),i=!this._protocol||this._protoKey(t)===this._protocol;return e&&i});return j`
+      <switch-manager-dialog wide @closed=${this.closeDialog} heading=${this._params.onSelect?"Select new device":"Select Blueprint"}>
         <div class="filters">
           <input
             class="search"
@@ -174,12 +174,12 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
             @change=${t=>this._protocol=t.target.value}
           >
             <option value="">All (${this._blueprints.length})</option>
-            ${e.map(([t,e])=>I`<option value=${t}>${t} (${e})</option>`)}
+            ${e.map(([t,e])=>j`<option value=${t}>${t} (${e})</option>`)}
           </select>
         </div>
-        ${this._loading?I`<p class="state">Loading…</p>`:this._error?I`<p class="state">${this._error}</p>`:0===i.length?I`<p class="state">No matching blueprints</p>`:""}
+        ${this._loading?j`<p class="state">Loading…</p>`:this._error?j`<p class="state">${this._error}</p>`:0===i.length?j`<p class="state">No matching blueprints</p>`:""}
         <div class="blueprints">
-          ${i.map(t=>I`
+          ${i.map(t=>j`
               <ha-card
                 outlined
                 class="blueprint-item"
@@ -187,7 +187,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
               >
                 <div class="card-content">
                   <div class="image thumb">
-                    ${t.has_image?I`<img alt="" loading="lazy" src="${xt(t.id+".png")}" />`:I`<ha-svg-icon
+                    ${t.has_image?j`<img alt="" loading="lazy" src="${$t(t.id+".png")}" />`:j`<ha-svg-icon
                           .path=${"M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z"}
                         ></ha-svg-icon>`}
                   </div>
@@ -201,7 +201,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         </div>
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
       </switch-manager-dialog>
-    `}async _selectBlueprint(t){this.closeDialog(),await At(),Ct(ft(`new/${t.id}`))}static{this.styles=[Bt,a`
+    `}async _selectBlueprint(t){const e=this._params?.onSelect;this.closeDialog(),await St(),e?e(t):At(xt(`new/${t.id}`))}static{this.styles=[Ot,a`
       .filters {
         position: sticky;
         top: -8px;
@@ -265,7 +265,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         font-size: 12px;
         color: var(--secondary-text-color);
       }
-    `]}};t([ut()],Pt.prototype,"_params",void 0),t([ut()],Pt.prototype,"_blueprints",void 0),t([ut()],Pt.prototype,"_filter",void 0),t([ut()],Pt.prototype,"_protocol",void 0),t([ut()],Pt.prototype,"_loading",void 0),t([ut()],Pt.prototype,"_error",void 0),Pt=t([lt("switch-manager-dialog-blueprint-selector")],Pt);var Nt=Object.freeze({__proto__:null,get SwitchManagerDialogBlueprintSelector(){return Pt}});let zt=class extends nt{constructor(){super(...arguments),this.path="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z",this.label="Menu",this.align="left",this._open=!1,this._onDocClick=t=>{t.composedPath().includes(this)||(this._open=!1)}}connectedCallback(){super.connectedCallback(),document.addEventListener("click",this._onDocClick)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("click",this._onDocClick)}render(){return I`
+    `]}};t([_t()],It.prototype,"_params",void 0),t([_t()],It.prototype,"_blueprints",void 0),t([_t()],It.prototype,"_filter",void 0),t([_t()],It.prototype,"_protocol",void 0),t([_t()],It.prototype,"_loading",void 0),t([_t()],It.prototype,"_error",void 0),It=t([dt("switch-manager-dialog-blueprint-selector")],It);var Ut=Object.freeze({__proto__:null,get SwitchManagerDialogBlueprintSelector(){return It}});let jt=class extends lt{constructor(){super(...arguments),this.path="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z",this.label="Menu",this.align="left",this._open=!1,this._onDocClick=t=>{t.composedPath().includes(this)||(this._open=!1)}}connectedCallback(){super.connectedCallback(),document.addEventListener("click",this._onDocClick)}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("click",this._onDocClick)}render(){return j`
       <ha-icon-button
         .path=${this.path}
         .label=${this.label}
@@ -331,7 +331,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
     ::slotted(.menu-item.warning) {
       color: var(--error-color, #db4437);
     }
-  `}};t([pt()],zt.prototype,"path",void 0),t([pt()],zt.prototype,"label",void 0),t([pt()],zt.prototype,"align",void 0),t([ut()],zt.prototype,"_open",void 0),zt=t([lt("switch-manager-menu")],zt);let Ot=class extends nt{constructor(){super(...arguments),this.label="",this.path="",this.disabled=!1}render(){return I`
+  `}};t([gt()],jt.prototype,"path",void 0),t([gt()],jt.prototype,"label",void 0),t([gt()],jt.prototype,"align",void 0),t([_t()],jt.prototype,"_open",void 0),jt=t([dt("switch-manager-menu")],jt);let Zt=class extends lt{constructor(){super(...arguments),this.label="",this.path="",this.disabled=!1}render(){return j`
       <button type="button" ?disabled=${this.disabled} aria-label=${this.label}>
         <ha-svg-icon .path=${this.path}></ha-svg-icon>
         <span>${this.label}</span>
@@ -379,9 +379,9 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
       width: 24px;
       height: 24px;
     }
-  `}};t([pt()],Ot.prototype,"label",void 0),t([pt()],Ot.prototype,"path",void 0),t([pt({type:Boolean,reflect:!0})],Ot.prototype,"disabled",void 0),Ot=t([lt("switch-manager-fab")],Ot);let qt=class extends nt{constructor(){super(...arguments),this.narrow=!1,this._data=[],this._loading=!0,this._error="",this._filter="",this._sortColumn="name",this._sortDirection="asc",this._groupByRoom=!1}connectedCallback(){super.connectedCallback();try{const t=JSON.parse(localStorage.getItem("switchManagerSort")||"{}");t.column&&(this._sortColumn=t.column),t.direction&&(this._sortDirection=t.direction),this._groupByRoom=!!t.groupByRoom}catch{}this._populateSwitches()}_room(t){return t.area?this.hass.areas?.[t.area]?.name||t.area:""}get _filteredSortedData(){let t=this._data;if(this._filter){const e=this._filter.toLowerCase();t=t.filter(t=>t.name.toLowerCase().includes(e)||t.description.toLowerCase().includes(e)||t.service.toLowerCase().includes(e)||t.type.toLowerCase().includes(e)||this._room(t).toLowerCase().includes(e))}const e=this._sortColumn,i="asc"===this._sortDirection?1:-1,s=t=>"area"===e?this._room(t).toLowerCase():String(t[e]||"").toLowerCase(),o=[...t].sort((t,o)=>"enabled"===e?((t.enabled?1:0)-(o.enabled?1:0))*i:s(t).localeCompare(s(o))*i);return this._groupByRoom?o.sort((t,e)=>{const i=this._room(t),s=this._room(e);return i||s?i?s?i.localeCompare(s):-1:1:0}):o}_saveSort(){localStorage.setItem("switchManagerSort",JSON.stringify({column:this._sortColumn,direction:this._sortDirection,groupByRoom:this._groupByRoom}))}_toggleGroupByRoom(){this._groupByRoom=!this._groupByRoom,this._saveSort()}_toggleSort(t){this._sortColumn===t?this._sortDirection="asc"===this._sortDirection?"desc":"asc":(this._sortColumn=t,this._sortDirection="asc"),this._saveSort()}_sortIcon(t){return this._sortColumn!==t?Z:I`<ha-svg-icon
+  `}};t([gt()],Zt.prototype,"label",void 0),t([gt()],Zt.prototype,"path",void 0),t([gt({type:Boolean,reflect:!0})],Zt.prototype,"disabled",void 0),Zt=t([dt("switch-manager-fab")],Zt);let Wt=class extends lt{constructor(){super(...arguments),this.narrow=!1,this._data=[],this._loading=!0,this._error="",this._filter="",this._sortColumn="name",this._sortDirection="asc",this._groupByRoom=!1}connectedCallback(){super.connectedCallback();try{const t=JSON.parse(localStorage.getItem("switchManagerSort")||"{}");t.column&&(this._sortColumn=t.column),t.direction&&(this._sortDirection=t.direction),this._groupByRoom=!!t.groupByRoom}catch{}this._populateSwitches()}_room(t){return t.area?this.hass.areas?.[t.area]?.name||t.area:""}get _filteredSortedData(){let t=this._data;if(this._filter){const e=this._filter.toLowerCase();t=t.filter(t=>t.name.toLowerCase().includes(e)||t.description.toLowerCase().includes(e)||t.service.toLowerCase().includes(e)||t.type.toLowerCase().includes(e)||this._room(t).toLowerCase().includes(e))}const e=this._sortColumn,i="asc"===this._sortDirection?1:-1,s=t=>"area"===e?this._room(t).toLowerCase():String(t[e]||"").toLowerCase(),o=[...t].sort((t,o)=>"enabled"===e?((t.enabled?1:0)-(o.enabled?1:0))*i:s(t).localeCompare(s(o))*i);return this._groupByRoom?o.sort((t,e)=>{const i=this._room(t),s=this._room(e);return i||s?i?s?i.localeCompare(s):-1:1:0}):o}_saveSort(){localStorage.setItem("switchManagerSort",JSON.stringify({column:this._sortColumn,direction:this._sortDirection,groupByRoom:this._groupByRoom}))}_toggleGroupByRoom(){this._groupByRoom=!this._groupByRoom,this._saveSort()}_toggleSort(t){this._sortColumn===t?this._sortDirection="asc"===this._sortDirection?"desc":"asc":(this._sortColumn=t,this._sortDirection="asc"),this._saveSort()}_sortIcon(t){return this._sortColumn!==t?K:j`<ha-svg-icon
       .path=${"asc"===this._sortDirection?"M7,15L12,10L17,15H7Z":"M7,10L12,15L17,10H7Z"}
-    ></ha-svg-icon>`}_getOverflowItems(t){return[{path:t.enabled?"M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4M9,9V15H15V9":"M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M10,16.5L16,12L10,7.5V16.5Z",label:t.enabled?"Disable":"Enable",action:()=>this._toggleEnabled(t.switch_id,t.enabled)},{path:"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z",label:"Room",action:()=>this._showRoomDialog(t)},{path:"M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z",label:"Duplicate",action:()=>this._duplicate(t.switch_id)},{path:"M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z",label:"Delete",action:()=>this._deleteConfirm(t),warning:!0}]}render(){const t=this._filteredSortedData;return I`
+    ></ha-svg-icon>`}_getOverflowItems(t){return[{path:t.enabled?"M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4M9,9V15H15V9":"M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M10,16.5L16,12L10,7.5V16.5Z",label:t.enabled?"Disable":"Enable",action:()=>this._toggleEnabled(t.switch_id,t.enabled)},{path:"M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z",label:"Room",action:()=>this._showRoomDialog(t)},...t.switch.valid_blueprint?[{path:"M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z",label:"Change device",action:()=>this._changeDevice(t.switch_id)}]:[],{path:"M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z",label:"Duplicate",action:()=>this._duplicate(t.switch_id)},{path:"M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z",label:"Delete",action:()=>this._deleteConfirm(t),warning:!0}]}render(){const t=this._filteredSortedData;return j`
       <div class="toolbar">
         <ha-menu-button
           .hass=${this.hass}
@@ -420,7 +420,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                 >
                   Name ${this._sortIcon("name")}
                 </div>
-                ${this.narrow?Z:I`
+                ${this.narrow?K:j`
                       <div
                         class="th col-room sortable"
                         @click=${()=>this._toggleSort("area")}
@@ -444,9 +444,9 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
               </div>
             </div>
             <div class="tbody">
-              ${0===t.length?I`<div class="empty">
+              ${0===t.length?j`<div class="empty">
                     ${this._error?this._error:this._loading?"Loading…":0===this._data.length?"No Switches configured":"No matches found"}
-                  </div>`:t.map((e,i)=>I`
+                  </div>`:t.map((e,i)=>j`
                       ${this._groupHeader(t,i)}
                       ${this._row(e)}
                     `)}
@@ -461,35 +461,35 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           ></switch-manager-fab>
         </div>
       </div>
-    `}_row(t){const e=[this._groupByRoom?"":this._room(t),t.type].filter(Boolean).join(" · ");return I`
+    `}_row(t){const e=[this._groupByRoom?"":this._room(t),t.type].filter(Boolean).join(" · ");return j`
       <div class="tr row-item" @click=${()=>this._editSwitch(t.switch_id)}>
         <div class="td col-image">
           <div class="thumb">
-            ${t.switch.valid_blueprint&&t.switch.blueprint.has_image?I`<img
+            ${t.switch.valid_blueprint&&t.switch.blueprint.has_image?j`<img
                   alt=""
                   loading="lazy"
-                  src="${xt(t.blueprint_id+".png")}"
-                />`:I`<ha-svg-icon .path=${"M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z"}></ha-svg-icon>`}
+                  src="${$t(t.blueprint_id+".png")}"
+                />`:j`<ha-svg-icon .path=${"M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z"}></ha-svg-icon>`}
           </div>
         </div>
         <div class="td col-name">
           <span class="name-line">
             <span class="name-text">
-              ${t.error?I`<span class="error">${t.name} (${t.error})</span>`:t.name}
+              ${t.error?j`<span class="error">${t.name} (${t.error})</span>`:t.name}
             </span>
-            ${t.enabled?Z:I`<span class="disabled-badge">Disabled</span>`}
+            ${t.enabled?K:j`<span class="disabled-badge">Disabled</span>`}
           </span>
-          ${t.description?I`<span class="description-text">${t.description}</span>`:Z}
-          ${this.narrow&&e?I`<span class="meta-text">${e}</span>`:Z}
+          ${t.description?j`<span class="description-text">${t.description}</span>`:K}
+          ${this.narrow&&e?j`<span class="meta-text">${e}</span>`:K}
         </div>
-        ${this.narrow?Z:I`
+        ${this.narrow?K:j`
               <div class="td col-room">${this._room(t)}</div>
               <div class="td col-service">${t.service}</div>
               <div class="td col-type" title=${t.type}>${t.type}</div>
             `}
         <div class="td col-actions" @click=${t=>t.stopPropagation()}>
           <switch-manager-menu align="left">
-            ${this._getOverflowItems(t).map(t=>I`
+            ${this._getOverflowItems(t).map(t=>j`
                 <div
                   class="menu-item ${t.warning?"warning":""}"
                   @click=${t.action}
@@ -501,9 +501,9 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           </switch-manager-menu>
         </div>
       </div>
-    `}_groupHeader(t,e){if(!this._groupByRoom)return Z;const i=this._room(t[e]);if(e>0&&this._room(t[e-1])===i)return Z;const s=t.filter(t=>this._room(t)===i).length;return I`<div class="group-header">
+    `}_groupHeader(t,e){if(!this._groupByRoom)return K;const i=this._room(t[e]);if(e>0&&this._room(t[e-1])===i)return K;const s=t.filter(t=>this._room(t)===i).length;return j`<div class="group-header">
       ${i||"No room"} <span class="group-count">${s}</span>
-    </div>`}_populateSwitches(){this.hass.callWS({type:wt("configs")}).then(t=>{const e=[];Object.values(t.configs).forEach(t=>{const i=t.valid_blueprint?t.blueprint:{id:t.blueprint,service:"",name:""};e.push({switch:t,blueprint_id:i.id,switch_id:t.id,error:t._error,enabled:t.enabled,name:t.name,service:i.service||"",type:i.name||"",area:t.area||"",description:t.description||"",actions:t.id})}),this._data=e,this._loading=!1,this._error=""}).catch(t=>{this._loading=!1,this._error=t?.message||"Could not load switches"})}_editSwitch(t){Ct(ft(`edit/${t}`))}async _toggleEnabled(t,e){try{const i=await this.hass.callWS({type:wt("config/enabled"),enabled:!e,config_id:t});this._populateSwitches(),Mt(this,"Switch "+(i.enabled?"Enabled":"Disabled"))}catch(t){Mt(this,t.message)}}_showRoomDialog(t){Dt(this,"switch-manager-dialog-set-room",()=>Promise.resolve().then(function(){return ee}),{config:t.switch,areas:this.hass.areas,update:e=>this._setRoom(t.switch_id,e.area)})}async _setRoom(t,e){try{await this.hass.callWS({type:wt("config/area"),config_id:t.toString(),area:e}),this._populateSwitches(),Mt(this,"Room saved")}catch(t){Mt(this,t.message)}}async _duplicate(t){try{const e=await this.hass.callWS({type:wt("config/duplicate"),config_id:t});Mt(this,"Switch Duplicated"),Ct(ft(`edit/${e.config_id}`))}catch(t){Mt(this,t.message)}}async _deleteConfirm(t){Dt(this,"switch-manager-dialog-confirm",()=>Promise.resolve().then(function(){return se}),{title:"Delete switch?",text:`${t.name} will be permanently deleted.`,confirmText:"Delete",dismissText:"Cancel",confirm:()=>this._delete(t.switch_id),confirmation:!0,destructive:!0})}async _delete(t){try{await this.hass.callWS({type:wt("config/delete"),config_id:t.toString()}),this._populateSwitches(),Mt(this,"Switch Deleted")}catch(t){Mt(this,t.message)}}_showBlueprintDialog(){Dt(this,"switch-manager-dialog-blueprint-selector",()=>Promise.resolve().then(function(){return Nt}),{})}static{this.styles=[Rt,Bt,a`
+    </div>`}_populateSwitches(){this.hass.callWS({type:Ct("configs")}).then(t=>{const e=[];Object.values(t.configs).forEach(t=>{const i=t.valid_blueprint?t.blueprint:{id:t.blueprint,service:"",name:""};e.push({switch:t,blueprint_id:i.id,switch_id:t.id,error:t._error,enabled:t.enabled,name:t.name,service:i.service||"",type:i.name||"",area:t.area||"",description:t.description||"",actions:t.id})}),this._data=e,this._loading=!1,this._error=""}).catch(t=>{this._loading=!1,this._error=t?.message||"Could not load switches"})}_editSwitch(t){At(xt(`edit/${t}`))}async _toggleEnabled(t,e){try{const i=await this.hass.callWS({type:Ct("config/enabled"),enabled:!e,config_id:t});this._populateSwitches(),zt(this,"Switch "+(i.enabled?"Enabled":"Disabled"))}catch(t){zt(this,t.message)}}_showRoomDialog(t){Pt(this,"switch-manager-dialog-set-room",()=>Promise.resolve().then(function(){return be}),{config:t.switch,areas:this.hass.areas,update:e=>this._setRoom(t.switch_id,e.area)})}async _setRoom(t,e){try{await this.hass.callWS({type:Ct("config/area"),config_id:t.toString(),area:e}),this._populateSwitches(),zt(this,"Room saved")}catch(t){zt(this,t.message)}}async _duplicate(t){try{const e=await this.hass.callWS({type:Ct("config/duplicate"),config_id:t});zt(this,"Switch Duplicated"),At(xt(`edit/${e.config_id}`))}catch(t){zt(this,t.message)}}async _deleteConfirm(t){Pt(this,"switch-manager-dialog-confirm",()=>Promise.resolve().then(function(){return ye}),{title:"Delete switch?",text:`${t.name} will be permanently deleted.`,confirmText:"Delete",dismissText:"Cancel",confirm:()=>this._delete(t.switch_id),confirmation:!0,destructive:!0})}async _delete(t){try{await this.hass.callWS({type:Ct("config/delete"),config_id:t.toString()}),this._populateSwitches(),zt(this,"Switch Deleted")}catch(t){zt(this,t.message)}}_changeDevice(t){Pt(this,"switch-manager-dialog-blueprint-selector",()=>Promise.resolve().then(function(){return Ut}),{onSelect:e=>At(xt(`change/${t}/${e.id}`))})}_showBlueprintDialog(){Pt(this,"switch-manager-dialog-blueprint-selector",()=>Promise.resolve().then(function(){return Ut}),{})}static{this.styles=[qt,Ot,a`
       .toolbar .version {
         font-size: 13px;
         opacity: 0.75;
@@ -716,9 +716,9 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         padding-bottom: calc(16px + env(safe-area-inset-bottom));
         z-index: 1;
       }
-    `]}};t([pt({attribute:!1})],qt.prototype,"hass",void 0),t([pt({type:Boolean})],qt.prototype,"narrow",void 0),t([pt({attribute:!1})],qt.prototype,"panel",void 0),t([pt({attribute:!1})],qt.prototype,"route",void 0),t([ut()],qt.prototype,"_data",void 0),t([ut()],qt.prototype,"_loading",void 0),t([ut()],qt.prototype,"_error",void 0),t([ut()],qt.prototype,"_filter",void 0),t([ut()],qt.prototype,"_sortColumn",void 0),t([ut()],qt.prototype,"_sortDirection",void 0),t([ut()],qt.prototype,"_groupByRoom",void 0),qt=t([lt("switch-manager-index")],qt);const Ut=1;class It{constructor(t){}get _$AU(){return this._$AM._$AU}_$AT(t,e,i){this._$Ct=t,this._$AM=e,this._$Ci=i}_$AS(t,e){return this.update(t,e)}update(t,e){return this.render(...e)}}const jt=(t=>(...e)=>({_$litDirective$:t,values:e}))(class extends It{constructor(t){if(super(t),t.type!==Ut||"class"!==t.name||t.strings?.length>2)throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.")}render(t){return" "+Object.keys(t).filter(e=>t[e]).join(" ")+" "}update(t,[e]){if(void 0===this.st){this.st=new Set,void 0!==t.strings&&(this.nt=new Set(t.strings.join(" ").split(/\s/).filter(t=>""!==t)));for(const t in e)e[t]&&!this.nt?.has(t)&&this.st.add(t);return this.render(e)}const i=t.element.classList;for(const t of this.st)t in e||(i.remove(t),this.st.delete(t));for(const t in e){const s=!!e[t];s===this.st.has(t)||this.nt?.has(t)||(s?(i.add(t),this.st.add(t)):(i.remove(t),this.st.delete(t)))}return j}});let Zt=class extends nt{constructor(){super(...arguments),this.index=0}render(){return!this.blueprint_actions||this.blueprint_actions.length<=1?I``:I`
+    `]}};t([gt({attribute:!1})],Wt.prototype,"hass",void 0),t([gt({type:Boolean})],Wt.prototype,"narrow",void 0),t([gt({attribute:!1})],Wt.prototype,"panel",void 0),t([gt({attribute:!1})],Wt.prototype,"route",void 0),t([_t()],Wt.prototype,"_data",void 0),t([_t()],Wt.prototype,"_loading",void 0),t([_t()],Wt.prototype,"_error",void 0),t([_t()],Wt.prototype,"_filter",void 0),t([_t()],Wt.prototype,"_sortColumn",void 0),t([_t()],Wt.prototype,"_sortDirection",void 0),t([_t()],Wt.prototype,"_groupByRoom",void 0),Wt=t([dt("switch-manager-index")],Wt);const Kt=1;class Ft{constructor(t){}get _$AU(){return this._$AM._$AU}_$AT(t,e,i){this._$Ct=t,this._$AM=e,this._$Ci=i}_$AS(t,e){return this.update(t,e)}update(t,e){return this.render(...e)}}const Jt=(t=>(...e)=>({_$litDirective$:t,values:e}))(class extends Ft{constructor(t){if(super(t),t.type!==Kt||"class"!==t.name||t.strings?.length>2)throw Error("`classMap()` can only be used in the `class` attribute and must be the only part in the attribute.")}render(t){return" "+Object.keys(t).filter(e=>t[e]).join(" ")+" "}update(t,[e]){if(void 0===this.st){this.st=new Set,void 0!==t.strings&&(this.nt=new Set(t.strings.join(" ").split(/\s/).filter(t=>""!==t)));for(const t in e)e[t]&&!this.nt?.has(t)&&this.st.add(t);return this.render(e)}const i=t.element.classList;for(const t of this.st)t in e||(i.remove(t),this.st.delete(t));for(const t in e){const s=!!e[t];s===this.st.has(t)||this.nt?.has(t)||(s?(i.add(t),this.st.add(t)):(i.remove(t),this.st.delete(t)))}return W}});let Gt=class extends lt{constructor(){super(...arguments),this.index=0}render(){return!this.blueprint_actions||this.blueprint_actions.length<=1?j``:j`
       <div class="tabs" role="tablist">
-        ${this.blueprint_actions.map((t,e)=>{const i=this.config_actions?.[e]?.sequence?.length||0;return I`
+        ${this.blueprint_actions.map((t,e)=>{const i=this.config_actions?.[e]?.sequence?.length||0;return j`
             <button
               class="tab ${e===this.index?"selected":""}"
               role="tab"
@@ -726,8 +726,8 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
               @click=${()=>this._select(e)}
             >
               <span class="title">${t.title}</span>
-              ${i?I`<span class="chip">${i}</span>`:""}
-              ${"init"===t.title?I`<ha-svg-icon
+              ${i?j`<span class="chip">${i}</span>`:""}
+              ${"init"===t.title?j`<ha-svg-icon
                     class="init-icon"
                     .path=${"M7,8L2.5,12L7,16V8M17,8V16L21.5,12L17,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10Z"}
                   ></ha-svg-icon>`:""}
@@ -807,15 +807,15 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         padding: 8px;
       }
     }
-  `}};t([pt({attribute:!1})],Zt.prototype,"hass",void 0),t([pt({attribute:!1})],Zt.prototype,"blueprint_actions",void 0),t([pt({attribute:!1})],Zt.prototype,"config_actions",void 0),t([pt({type:Number,reflect:!0})],Zt.prototype,"index",void 0),t([_t(".tabs",!0)],Zt.prototype,"tabs",void 0),Zt=t([lt("switch-manager-button-actions")],Zt);let Wt=class extends nt{constructor(){super(...arguments),this.narrow=!1,this.disabled=!1,this.sequence=[],this.button_index=0,this.action_index=0,this.is_new=!0,this._is_yaml=!1,this._dirty=!1,this._debug=!1,this._block_save=!1,this._loadedKey="",this._showRoomDialog=()=>{Dt(this,"switch-manager-dialog-set-room",()=>Promise.resolve().then(function(){return ee}),{config:this.config,areas:this.hass.areas,update:t=>{this.config.area=t.area,this._dirty=!0,this.requestUpdate()}})}}get isDirty(){return this._dirty&&!this._loadError}render(){if(!this.config)return I`
+  `}};t([gt({attribute:!1})],Gt.prototype,"hass",void 0),t([gt({attribute:!1})],Gt.prototype,"blueprint_actions",void 0),t([gt({attribute:!1})],Gt.prototype,"config_actions",void 0),t([gt({type:Number,reflect:!0})],Gt.prototype,"index",void 0),t([vt(".tabs",!0)],Gt.prototype,"tabs",void 0),Gt=t([dt("switch-manager-button-actions")],Gt);let Qt=class extends lt{constructor(){super(...arguments),this.narrow=!1,this.disabled=!1,this.sequence=[],this.button_index=0,this.action_index=0,this.is_new=!0,this._is_yaml=!1,this._dirty=!1,this._debug=!1,this._block_save=!1,this._loadedKey="",this._showRoomDialog=()=>{Pt(this,"switch-manager-dialog-set-room",()=>Promise.resolve().then(function(){return be}),{config:this.config,areas:this.hass.areas,update:t=>{this.config.area=t.area,this._dirty=!0,this.requestUpdate()}})}}get isDirty(){return this._dirty&&!this._loadError}render(){if(!this.config)return j`
         <div class="toolbar">
           ${this._renderBackButton()}
           <div class="main-title">Switch Manager</div>
         </div>
         <div class="state-message">
-          ${this._loadError?I`<ha-alert alert-type="error">${this._loadError}</ha-alert>`:"Loading…"}
+          ${this._loadError?j`<ha-alert alert-type="error">${this._loadError}</ha-alert>`:"Loading…"}
         </div>
-      `;const t=!!this.config._error;return I`
+      `;const t=!!this.config._error;return j`
       <div class="toolbar">
         ${this._renderBackButton()}
         <div class="main-title">${this.config.name}</div>
@@ -858,6 +858,14 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           </div>
           <div
             class="menu-item"
+            ?disabled=${this.is_new||!this.config.valid_blueprint}
+            @click=${this._changeDevice}
+          >
+            <ha-svg-icon .path=${"M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z"}></ha-svg-icon>
+            Change device
+          </div>
+          <div
+            class="menu-item"
             ?disabled=${!this.config||this.is_new||t}
             @click=${this._toggleEnabled}
           >
@@ -875,7 +883,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           </div>
           <div class="menu-divider"></div>
           <div
-            class="menu-item ${jt({warning:!this.is_new})}"
+            class="menu-item ${Jt({warning:!this.is_new})}"
             ?disabled=${this.is_new}
             @click=${this._deleteConfirm}
           >
@@ -887,26 +895,26 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
 
       <div class="view">
         <main>
-          ${this._errors?I`
+          ${this._errors?j`
                 <ha-alert alert-type="error">
                   ${this._errors}
-                  ${this.config.is_mismatch?I`<button slot="action" class="alert-action" @click=${this._fixMismatch}>Fix</button>`:""}
+                  ${this.config.is_mismatch?j`<button slot="action" class="alert-action" @click=${this._fixMismatch}>Fix</button>`:""}
                 </ha-alert>
               `:""}
-          ${this.config.enabled?"":I`
+          ${this.config.enabled?"":j`
                 <ha-alert alert-type="info">
                   Switch is disabled
                   <button slot="action" class="alert-action" @click=${this._toggleEnabled}>Enable</button>
                 </ha-alert>
               `}
-          ${t?Z:I`
+          ${t?K:j`
                 <ha-card outlined class="device">
                   <div class="device-title">
                     <div class="device-name">${this.blueprint?.name}</div>
                     <div class="device-service">${this.blueprint?.service}</div>
                   </div>
                   <div id="switch-image" rotate="${this.config.rotate}">
-                    ${!this.blueprint||this.blueprint?.has_image?I`<svg id="switch-svg"></svg>`:I`<ha-svg-icon .path=${"M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z"}></ha-svg-icon>`}
+                    ${!this.blueprint||this.blueprint?.has_image?j`<svg id="switch-svg"></svg>`:j`<ha-svg-icon .path=${"M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z"}></ha-svg-icon>`}
                   </div>
                   <switch-manager-button-actions
                     .hass=${this.hass}
@@ -934,10 +942,10 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                         .hass=${this.hass}
                         .value=${this.config?.buttons[this.button_index]?.actions[this.action_index]?.mode}
                         label="Mode"
-                        .selector=${{select:{mode:"dropdown",options:bt.map(t=>({label:t.charAt(0).toUpperCase()+t.slice(1),value:t}))}}}
+                        .selector=${{select:{mode:"dropdown",options:yt.map(t=>({label:t.charAt(0).toUpperCase()+t.slice(1),value:t}))}}}
                         @value-changed=${this._modeValueChanged}
                       ></ha-selector-select>
-                      ${this._canLoop()?I`
+                      ${this._canLoop()?j`
                             <span id="loop-options">
                               <ha-formfield
                                 label="Repeat until ${this._releaseTitle()}"
@@ -948,7 +956,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                                   @change=${this._loopChanged}
                                 ></ha-switch>
                               </ha-formfield>
-                              ${this._currentAction()?.loop?I`<label id="loop-interval">
+                              ${this._currentAction()?.loop?j`<label id="loop-interval">
                                     <span>Interval (ms)</span>
                                     <input
                                       type="number"
@@ -958,15 +966,15 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                                       .value=${String(this._currentAction()?.loop_interval??250)}
                                       @change=${this._loopIntervalChanged}
                                     />
-                                  </label>`:Z}
+                                  </label>`:K}
                             </span>
-                          `:Z}
+                          `:K}
                     </div>
-                    ${this._is_yaml?I`<ha-yaml-editor
+                    ${this._is_yaml?j`<ha-yaml-editor
                           .hass=${this.hass}
                           .value=${this.sequence}
                           @value-changed=${this._configSequenceChanged}
-                        ></ha-yaml-editor>`:I`<ha-automation-action
+                        ></ha-yaml-editor>`:j`<ha-automation-action
                           .hass=${this.hass}
                           role="region"
                           aria-labelledby="sequence-heading"
@@ -979,23 +987,23 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                 </ha-card>
               `}
         </main>
-        ${t?Z:I`
+        ${t?K:j`
               <div class="fab-container">
                 <switch-manager-fab
                   label="Save"
                   .path=${"M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z"}
                   collapse
                   @click=${this._save}
-                  class=${jt({dirty:this._dirty,blocked:this._block_save})}
+                  class=${Jt({dirty:this._dirty,blocked:this._block_save})}
                 ></switch-manager-fab>
               </div>
             `}
       </div>
-    `}_renderBackButton(){return I`<ha-icon-button
+    `}_renderBackButton(){return j`<ha-icon-button
       .path=${"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"}
       label="Back"
       @click=${this._backTapped}
-    ></ha-icon-button>`}connectedCallback(){super.connectedCallback(),this.params&&!this._dirty?this._loadConfig():this.config&&!this.config._error&&this._monitor(),this._startListeners()}disconnectedCallback(){this._killListener("_reloadListener"),this._killListener("_subscribedMonitor"),super.disconnectedCallback()}get _paramsKey(){return"id"in this.params?`edit:${this.params.id}`:`new:${this.params.blueprint}`}willUpdate(t){t.has("params")&&this._paramsKey!==this._loadedKey&&(this._killListener("_subscribedMonitor"),this.config=void 0,this.blueprint=void 0,this.button_index=0,this.action_index=0,this._errors=void 0,this._block_save=!1,this._is_yaml=!1,this._dirty=!1,this._loadConfig())}_killListener(t){return!!this[t]&&(this[t](),this[t]=void 0,!0)}async _startListeners(){const t=await this.hass.connection.subscribeEvents(t=>{"switch_manager"===t.data.domain&&"reload"===t.data.service&&this._loadConfig()},"call_service");this.isConnected?(this._killListener("_reloadListener"),this._reloadListener=t):t()}async _loadConfig(){const t=this._paramsKey;this._loadedKey=t,this._loadError=void 0;try{if("id"in this.params){this.is_new=!1;const e=await this.hass.callWS({type:wt("configs"),config_id:this.params.id});if(t!==this._loadedKey)return;if(!e.config)throw new Error("Switch not found");this._setConfig(e.config)}else if(this.is_new=!0,this._dirty=!0,"blueprint"in this.params){const e=await this._loadBlueprint(this.params.blueprint);if(t!==this._loadedKey)return;this._setConfig(function(t){const e={id:null,name:"New Switch",enabled:!0,identifier:"",blueprint:t,valid_blueprint:!0,buttons:[],is_mismatch:!1,rotate:0};return t.buttons.forEach((t,i)=>{e.buttons[i]={actions:[]},t.actions.forEach((t,s)=>{e.buttons[i].actions[s]={mode:bt[0],sequence:[]}})}),e}(e.blueprint)),this._showRenameDialog(!0)}}catch(e){t===this._loadedKey&&(this._loadError=e?.message||"Could not load this switch")}}_loadBlueprint(t){return this.hass.callWS({type:wt("blueprints"),blueprint_id:t})}_setConfig(t){if(this.config=t,t._error)return this._errors=t._error,void(this._block_save=!0);this._setBlueprint(t.blueprint),this._updateSequence(),this._monitor()}async _monitor(){if(this.is_new)return;this._killListener("_subscribedMonitor");const t=this.config.id,e=await this.hass.connection.subscribeMessage(t=>{if("action_triggered"===t.event){if(!this.config?.identifier)return;if(t.button===this.button_index&&(this.blueprint?.buttons[this.button_index]?.actions.length??0)>1&&this.button_actions.flash(t.action),1===this.blueprint?.buttons?.length)return void Mt(this,"Button Pressed");const e=this.svg?.querySelector(`[index="${t.button}"]`);e&&(e.removeAttribute("pressed"),e.setAttribute("pressed",""),setTimeout(()=>e.removeAttribute("pressed"),1e3))}"incoming"!==t.event&&"action_triggered"!==t.event||!this._debug||console.log(t)},{type:wt("config/monitor"),config_id:t});this.isConnected&&this.config?.id===t?(this._killListener("_subscribedMonitor"),this._subscribedMonitor=e):e()}_setBlueprint(t){this.blueprint=t,this.requestUpdate(),this._drawSVG()}async _drawSVG(){if(!this.blueprint?.has_image)return;await this.updateComplete;const t=this.svg;if(t){const e=t.cloneNode(!1);t.parentNode.replaceChild(e,t)}const e=new Image;e.src=xt(`${this.blueprint.id}.png`),e.onload=()=>{const t=this.svg;if(!t)return;t.setAttributeNS(null,"viewBox",`0 0 ${e.width} ${e.height}`);const i=document.createElementNS("http://www.w3.org/2000/svg","image");i.setAttributeNS(null,"x","0"),i.setAttributeNS(null,"y","0"),i.setAttributeNS(null,"width",e.width.toString()),i.setAttributeNS(null,"height",e.height.toString()),i.setAttributeNS("http://www.w3.org/1999/xlink","href",e.src),i.setAttributeNS(null,"visibility","visible"),t.prepend(i)},this.blueprint.buttons.length>1&&this.blueprint.buttons.forEach((t,e)=>{let i;if(t.x>-1&&t.y>-1&&t.width>0&&t.height>0)i=document.createElementNS("http://www.w3.org/2000/svg","rect"),i.setAttributeNS(null,"x",t.x.toString()),i.setAttributeNS(null,"y",t.y.toString()),i.setAttributeNS(null,"width",t.width.toString()),i.setAttributeNS(null,"height",t.height.toString());else if(t.x>-1&&t.y>-1&&t.width>0)i=document.createElementNS("http://www.w3.org/2000/svg","circle"),i.setAttributeNS(null,"cx",t.x.toString()),i.setAttributeNS(null,"cy",t.y.toString()),i.setAttributeNS(null,"r",t.width.toString());else{if(!t.d)return;i=document.createElementNS("http://www.w3.org/2000/svg","path"),i.setAttributeNS(null,"d",t.d.toString())}i.setAttribute("class","button"),i.setAttribute("index",e.toString()),this.button_index===e&&i.setAttribute("selected",""),this._buttonTotalSequence(this.config.buttons[e])||i.setAttribute("empty",""),i.addEventListener("click",t=>{t.preventDefault(),t.stopPropagation(),this._setButtonIndex(parseInt(t.target.getAttribute("index")))}),this.svg?.append(i)})}_buttonTotalSequence(t){let e=0;return t.actions.forEach(t=>e+=t.sequence.length),e}_updateSequence(t){t&&(this.config.buttons[this.button_index].actions[this.action_index].sequence=t),this.sequence=[...this.config?.buttons[this.button_index]?.actions[this.action_index]?.sequence||[]]}_validate(){return this._errors=void 0,!!this.config?.identifier||(this._showIdentifierAutoDiscoveryDialog({continueSave:!0}),!1)}_save(){!this._block_save&&this._validate()&&this.config&&!this.config._error&&(this._block_save=!0,this._dirty=!1,this.hass.callWS({type:wt("config/save"),config:{...this.config,blueprint:this.config.blueprint.id}}).then(t=>{this.is_new&&(this.is_new=!1,this.config.id=t.config_id,this._loadedKey=`edit:${t.config_id}`,Ct(ft(`edit/${t.config_id}`),!0),this._monitor()),Mt(this,"Switch Saved")}).catch(t=>{Mt(this,t.message),this._errors=t.message,this._dirty=!0}).finally(()=>this._block_save=!1))}_backTapped(){St()}_actionChanged(t){this._setActionIndex(t.detail.index)}_setButtonIndex(t){t!==this.button_index&&(this.button_index=t,this.svg?.querySelector("[selected]")?.removeAttribute("selected"),this.svg?.querySelector(`[index="${t}"]`)?.setAttribute("selected",""),this._setActionIndex(0))}_setActionIndex(t){this.action_index=t,this._updateSequence(),this._is_yaml&&this._yamlEditor?.setValue(this.sequence)}_configSequenceChanged(t){let e=t.detail.value;!this._is_yaml||e&&Array.isArray(e)||(e=[]),this.requestUpdate("config"),this._updateSequence(e),this._errors=void 0,this._dirty=!0}_rotate(){this.config.rotate=this.config.rotate>=3?0:this.config.rotate+1,this.requestUpdate("config"),this._dirty=!0}_toggleDebug(){this._debug=!this._debug,Mt(this,"Debug "+(this._debug?"Enabled. View dev console":"Disabled"))}_toggleYaml(){this._is_yaml=!this._is_yaml,this.updateComplete.then(()=>{this._is_yaml&&this._yamlEditor?.setValue(this.sequence)})}_currentAction(){return this.config?.buttons[this.button_index]?.actions[this.action_index]}_currentBlueprintAction(){return this.blueprint?.buttons[this.button_index]?.actions[this.action_index]}_canLoop(){const t=this._currentBlueprintAction()?.release_index;return null!=t}_releaseTitle(){const t=this._currentBlueprintAction()?.release_index;return null==t?"release":this.blueprint?.buttons[this.button_index]?.actions[t]?.title??"release"}_loopChanged(t){const e=this._currentAction();if(!e)return;const i=t.target.checked;!!e.loop!==i&&(e.loop=i,i&&!e.loop_interval&&(e.loop_interval=250),this.requestUpdate("config"),this._dirty=!0)}_loopIntervalChanged(t){const e=this._currentAction();if(!e)return;let i=parseInt(t.target.value,10);isNaN(i)&&(i=250),i=Math.min(5e3,Math.max(50,i)),e.loop_interval!==i&&(e.loop_interval=i,this.requestUpdate("config"),this._dirty=!0)}_modeValueChanged(t){const e=this.config?.buttons[this.button_index]?.actions[this.action_index]?.mode;e!==t.detail.value&&(this.config.buttons[this.button_index].actions[this.action_index].mode=t.detail.value,this.requestUpdate("config"),this._dirty=!0)}_toggleEnabled(){this.config&&!this.is_new&&(this.config.enabled=!this.config.enabled,this.hass.callWS({type:wt("config/enabled"),enabled:this.config.enabled,config_id:this.config.id}),this.requestUpdate("config"))}_fixMismatch(){this.config&&this.hass.callWS({type:wt("config/save"),config:{...this.config,blueprint:this.config.blueprint.id},fix_mismatch:!0}).then(t=>{this._errors=void 0,this._block_save=!1,this.button_index=0,this.action_index=0,this._setConfig(t.config),Mt(this,"Mismatch Fixed")}).catch(t=>{this._errors=t.message,Mt(this,t.message)})}_deleteConfirm(){this.is_new||Dt(this,"switch-manager-dialog-confirm",()=>Promise.resolve().then(function(){return se}),{title:"Delete switch?",text:`${this.config?.name} will be permanently deleted.`,confirmText:"Delete",dismissText:"Cancel",confirm:()=>{this.hass.callWS({type:wt("config/delete"),config_id:this.config.id.toString()}).then(()=>St())},confirmation:!0,destructive:!0})}_showIdentifierAutoDiscoveryDialog({continueSave:t=!1,creating:e=!1}={}){Dt(this,"switch-manager-dialog-identifier-auto-discovery",()=>Promise.resolve().then(function(){return ne}),{switch_id:this.config?.id,identifier:this.config?.identifier,blueprint:this.blueprint,required:t,update:e=>{this.config.identifier=e.identifier,this._dirty=!0,this.requestUpdate(),t&&e.identifier&&this._save()},onClose:t=>{!e||t||this.config?.identifier||St()}})}_showRenameDialog(t=!1){Dt(this,"switch-manager-dialog-rename-switch",()=>Promise.resolve().then(function(){return le}),{config:this.config,update:t=>{this.config.name=t.name,this.config.description=t.description,this._dirty=!0,this.requestUpdate()},onClose:e=>{t&&(e?this._showIdentifierAutoDiscoveryDialog({creating:!0}):St())}})}_showCopyFromDialog(){Dt(this,"switch-manager-dialog-copy-from",()=>Promise.resolve().then(function(){return de}),{blueprint_id:this.config?.blueprint?.id,current_switch_id:this.config?.id,update:t=>{this.config.buttons=t.buttons,!1!==t.variables&&(this.config.variables=t.variables),this._dirty=!0,this._updateSequence(),this._drawSVG()},onClose:()=>{}})}_showVariablesEditorDialog(){Dt(this,"switch-manager-dialog-variables-editor",()=>Promise.resolve().then(function(){return ue}),{config:this.config,update:t=>{this.config.variables=t.variables,this._dirty=!0,this.requestUpdate()},onClose:()=>{}})}static{this.styles=[Rt,a`
+    ></ha-icon-button>`}connectedCallback(){super.connectedCallback(),this.params&&!this._dirty?this._loadConfig():this.config&&!this.config._error&&this._monitor(),this._startListeners()}disconnectedCallback(){this._killListener("_reloadListener"),this._killListener("_subscribedMonitor"),super.disconnectedCallback()}get _paramsKey(){return"id"in this.params?`edit:${this.params.id}`:`new:${this.params.blueprint}`}willUpdate(t){t.has("params")&&this._paramsKey!==this._loadedKey&&(this._killListener("_subscribedMonitor"),this.config=void 0,this.blueprint=void 0,this.button_index=0,this.action_index=0,this._errors=void 0,this._block_save=!1,this._is_yaml=!1,this._dirty=!1,this._loadConfig())}_killListener(t){return!!this[t]&&(this[t](),this[t]=void 0,!0)}async _startListeners(){const t=await this.hass.connection.subscribeEvents(t=>{"switch_manager"===t.data.domain&&"reload"===t.data.service&&this._loadConfig()},"call_service");this.isConnected?(this._killListener("_reloadListener"),this._reloadListener=t):t()}async _loadConfig(){const t=this._paramsKey;this._loadedKey=t,this._loadError=void 0;try{if("id"in this.params){this.is_new=!1;const e=await this.hass.callWS({type:Ct("configs"),config_id:this.params.id});if(t!==this._loadedKey)return;if(!e.config)throw new Error("Switch not found");this._setConfig(e.config)}else if(this.is_new=!0,this._dirty=!0,"blueprint"in this.params){const e=await this._loadBlueprint(this.params.blueprint);if(t!==this._loadedKey)return;this._setConfig(function(t){const e={id:null,name:"New Switch",enabled:!0,identifier:"",blueprint:t,valid_blueprint:!0,buttons:[],is_mismatch:!1,rotate:0};return t.buttons.forEach((t,i)=>{e.buttons[i]={actions:[]},t.actions.forEach((t,s)=>{e.buttons[i].actions[s]={mode:yt[0],sequence:[]}})}),e}(e.blueprint)),this._showRenameDialog(!0)}}catch(e){t===this._loadedKey&&(this._loadError=e?.message||"Could not load this switch")}}_loadBlueprint(t){return this.hass.callWS({type:Ct("blueprints"),blueprint_id:t})}_setConfig(t){if(this.config=t,t._error)return this._errors=t._error,void(this._block_save=!0);this._setBlueprint(t.blueprint),this._updateSequence(),this._monitor()}async _monitor(){if(this.is_new)return;this._killListener("_subscribedMonitor");const t=this.config.id,e=await this.hass.connection.subscribeMessage(t=>{if("action_triggered"===t.event){if(!this.config?.identifier)return;if(t.button===this.button_index&&(this.blueprint?.buttons[this.button_index]?.actions.length??0)>1&&this.button_actions.flash(t.action),1===this.blueprint?.buttons?.length)return void zt(this,"Button Pressed");const e=this.svg?.querySelector(`[index="${t.button}"]`);e&&(e.removeAttribute("pressed"),e.setAttribute("pressed",""),setTimeout(()=>e.removeAttribute("pressed"),1e3))}"incoming"!==t.event&&"action_triggered"!==t.event||!this._debug||console.log(t)},{type:Ct("config/monitor"),config_id:t});this.isConnected&&this.config?.id===t?(this._killListener("_subscribedMonitor"),this._subscribedMonitor=e):e()}_setBlueprint(t){this.blueprint=t,this.requestUpdate(),this._drawSVG()}async _drawSVG(){if(!this.blueprint?.has_image)return;await this.updateComplete;const t=this.svg;if(t){const e=t.cloneNode(!1);t.parentNode.replaceChild(e,t)}const e=new Image;e.src=$t(`${this.blueprint.id}.png`),e.onload=()=>{const t=this.svg;if(!t)return;t.setAttributeNS(null,"viewBox",`0 0 ${e.width} ${e.height}`);const i=document.createElementNS("http://www.w3.org/2000/svg","image");i.setAttributeNS(null,"x","0"),i.setAttributeNS(null,"y","0"),i.setAttributeNS(null,"width",e.width.toString()),i.setAttributeNS(null,"height",e.height.toString()),i.setAttributeNS("http://www.w3.org/1999/xlink","href",e.src),i.setAttributeNS(null,"visibility","visible"),t.prepend(i)},this.blueprint.buttons.length>1&&this.blueprint.buttons.forEach((t,e)=>{let i;if(t.x>-1&&t.y>-1&&t.width>0&&t.height>0)i=document.createElementNS("http://www.w3.org/2000/svg","rect"),i.setAttributeNS(null,"x",t.x.toString()),i.setAttributeNS(null,"y",t.y.toString()),i.setAttributeNS(null,"width",t.width.toString()),i.setAttributeNS(null,"height",t.height.toString());else if(t.x>-1&&t.y>-1&&t.width>0)i=document.createElementNS("http://www.w3.org/2000/svg","circle"),i.setAttributeNS(null,"cx",t.x.toString()),i.setAttributeNS(null,"cy",t.y.toString()),i.setAttributeNS(null,"r",t.width.toString());else{if(!t.d)return;i=document.createElementNS("http://www.w3.org/2000/svg","path"),i.setAttributeNS(null,"d",t.d.toString())}i.setAttribute("class","button"),i.setAttribute("index",e.toString()),this.button_index===e&&i.setAttribute("selected",""),this._buttonTotalSequence(this.config.buttons[e])||i.setAttribute("empty",""),i.addEventListener("click",t=>{t.preventDefault(),t.stopPropagation(),this._setButtonIndex(parseInt(t.target.getAttribute("index")))}),this.svg?.append(i)})}_buttonTotalSequence(t){let e=0;return t.actions.forEach(t=>e+=t.sequence.length),e}_updateSequence(t){t&&(this.config.buttons[this.button_index].actions[this.action_index].sequence=t),this.sequence=[...this.config?.buttons[this.button_index]?.actions[this.action_index]?.sequence||[]]}_validate(){return this._errors=void 0,!!this.config?.identifier||(this._showIdentifierAutoDiscoveryDialog({continueSave:!0}),!1)}_save(){!this._block_save&&this._validate()&&this.config&&!this.config._error&&(this._block_save=!0,this._dirty=!1,this.hass.callWS({type:Ct("config/save"),config:{...this.config,blueprint:this.config.blueprint.id}}).then(t=>{this.is_new&&(this.is_new=!1,this.config.id=t.config_id,this._loadedKey=`edit:${t.config_id}`,At(xt(`edit/${t.config_id}`),!0),this._monitor()),zt(this,"Switch Saved")}).catch(t=>{zt(this,t.message),this._errors=t.message,this._dirty=!0}).finally(()=>this._block_save=!1))}_backTapped(){Mt()}_actionChanged(t){this._setActionIndex(t.detail.index)}_setButtonIndex(t){t!==this.button_index&&(this.button_index=t,this.svg?.querySelector("[selected]")?.removeAttribute("selected"),this.svg?.querySelector(`[index="${t}"]`)?.setAttribute("selected",""),this._setActionIndex(0))}_setActionIndex(t){this.action_index=t,this._updateSequence(),this._is_yaml&&this._yamlEditor?.setValue(this.sequence)}_configSequenceChanged(t){let e=t.detail.value;!this._is_yaml||e&&Array.isArray(e)||(e=[]),this.requestUpdate("config"),this._updateSequence(e),this._errors=void 0,this._dirty=!0}_rotate(){this.config.rotate=this.config.rotate>=3?0:this.config.rotate+1,this.requestUpdate("config"),this._dirty=!0}_toggleDebug(){this._debug=!this._debug,zt(this,"Debug "+(this._debug?"Enabled. View dev console":"Disabled"))}_toggleYaml(){this._is_yaml=!this._is_yaml,this.updateComplete.then(()=>{this._is_yaml&&this._yamlEditor?.setValue(this.sequence)})}_currentAction(){return this.config?.buttons[this.button_index]?.actions[this.action_index]}_currentBlueprintAction(){return this.blueprint?.buttons[this.button_index]?.actions[this.action_index]}_canLoop(){const t=this._currentBlueprintAction()?.release_index;return null!=t}_releaseTitle(){const t=this._currentBlueprintAction()?.release_index;return null==t?"release":this.blueprint?.buttons[this.button_index]?.actions[t]?.title??"release"}_loopChanged(t){const e=this._currentAction();if(!e)return;const i=t.target.checked;!!e.loop!==i&&(e.loop=i,i&&!e.loop_interval&&(e.loop_interval=250),this.requestUpdate("config"),this._dirty=!0)}_loopIntervalChanged(t){const e=this._currentAction();if(!e)return;let i=parseInt(t.target.value,10);isNaN(i)&&(i=250),i=Math.min(5e3,Math.max(50,i)),e.loop_interval!==i&&(e.loop_interval=i,this.requestUpdate("config"),this._dirty=!0)}_modeValueChanged(t){const e=this.config?.buttons[this.button_index]?.actions[this.action_index]?.mode;e!==t.detail.value&&(this.config.buttons[this.button_index].actions[this.action_index].mode=t.detail.value,this.requestUpdate("config"),this._dirty=!0)}_toggleEnabled(){this.config&&!this.is_new&&(this.config.enabled=!this.config.enabled,this.hass.callWS({type:Ct("config/enabled"),enabled:this.config.enabled,config_id:this.config.id}),this.requestUpdate("config"))}_fixMismatch(){this.config&&this.hass.callWS({type:Ct("config/save"),config:{...this.config,blueprint:this.config.blueprint.id},fix_mismatch:!0}).then(t=>{this._errors=void 0,this._block_save=!1,this.button_index=0,this.action_index=0,this._setConfig(t.config),zt(this,"Mismatch Fixed")}).catch(t=>{this._errors=t.message,zt(this,t.message)})}_deleteConfirm(){this.is_new||Pt(this,"switch-manager-dialog-confirm",()=>Promise.resolve().then(function(){return ye}),{title:"Delete switch?",text:`${this.config?.name} will be permanently deleted.`,confirmText:"Delete",dismissText:"Cancel",confirm:()=>{this.hass.callWS({type:Ct("config/delete"),config_id:this.config.id.toString()}).then(()=>Mt())},confirmation:!0,destructive:!0})}_showIdentifierAutoDiscoveryDialog({continueSave:t=!1,creating:e=!1}={}){Pt(this,"switch-manager-dialog-identifier-auto-discovery",()=>Promise.resolve().then(function(){return Ce}),{switch_id:this.config?.id,identifier:this.config?.identifier,blueprint:this.blueprint,required:t,update:e=>{this.config.identifier=e.identifier,this._dirty=!0,this.requestUpdate(),t&&e.identifier&&this._save()},onClose:t=>{!e||t||this.config?.identifier||Mt()}})}_showRenameDialog(t=!1){Pt(this,"switch-manager-dialog-rename-switch",()=>Promise.resolve().then(function(){return Ae}),{config:this.config,update:t=>{this.config.name=t.name,this.config.description=t.description,this._dirty=!0,this.requestUpdate()},onClose:e=>{t&&(e?this._showIdentifierAutoDiscoveryDialog({creating:!0}):Mt())}})}_changeDevice(){if(this._dirty)return void zt(this,"Save your changes before changing the device");const t=this.config.id;Pt(this,"switch-manager-dialog-blueprint-selector",()=>Promise.resolve().then(function(){return Ut}),{onSelect:e=>At(xt(`change/${t}/${e.id}`))})}_showCopyFromDialog(){Pt(this,"switch-manager-dialog-copy-from",()=>Promise.resolve().then(function(){return Le}),{blueprint_id:this.config?.blueprint?.id,current_switch_id:this.config?.id,update:t=>{this.config.buttons=t.buttons,!1!==t.variables&&(this.config.variables=t.variables),this._dirty=!0,this._updateSequence(),this._drawSVG()},onClose:()=>{}})}_showVariablesEditorDialog(){Pt(this,"switch-manager-dialog-variables-editor",()=>Promise.resolve().then(function(){return He}),{config:this.config,update:t=>{this.config.variables=t.variables,this._dirty=!0,this.requestUpdate()},onClose:()=>{}})}static{this.styles=[qt,a`
       @keyframes pressed {
         to {
           fill: #3ff17975;
@@ -1187,7 +1195,278 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           height: 300px;
         }
       }
-    `]}};t([pt({attribute:!1})],Wt.prototype,"hass",void 0),t([pt({type:Boolean})],Wt.prototype,"narrow",void 0),t([pt({attribute:!1})],Wt.prototype,"panel",void 0),t([pt({attribute:!1})],Wt.prototype,"route",void 0),t([pt({attribute:!1})],Wt.prototype,"params",void 0),t([pt({attribute:!1})],Wt.prototype,"blueprint",void 0),t([pt({attribute:!1})],Wt.prototype,"config",void 0),t([pt({type:Boolean})],Wt.prototype,"disabled",void 0),t([ut()],Wt.prototype,"_subscribedMonitor",void 0),t([ut()],Wt.prototype,"_reloadListener",void 0),t([ut()],Wt.prototype,"sequence",void 0),t([ut()],Wt.prototype,"button_index",void 0),t([ut()],Wt.prototype,"action_index",void 0),t([ut()],Wt.prototype,"is_new",void 0),t([ut()],Wt.prototype,"_is_yaml",void 0),t([ut()],Wt.prototype,"_dirty",void 0),t([ut()],Wt.prototype,"_debug",void 0),t([ut()],Wt.prototype,"_block_save",void 0),t([ut()],Wt.prototype,"_errors",void 0),t([ut()],Wt.prototype,"_loadError",void 0),t([_t("#switch-svg")],Wt.prototype,"svg",void 0),t([_t("switch-manager-button-actions")],Wt.prototype,"button_actions",void 0),t([_t("ha-yaml-editor")],Wt.prototype,"_yamlEditor",void 0),Wt=t([lt("switch-manager-switch-editor")],Wt);const Kt=["ha-automation-action","ha-service-control","ha-selector","ha-yaml-editor","ha-card","ha-alert","ha-svg-icon","ha-icon-button","ha-menu-button","ha-switch","ha-formfield"],Jt="switch_manager:last-active",Ft="switch_manager:last-view",Gt=["pointerdown","pointermove","keydown","wheel","touchmove","scroll"];function Qt(t){try{return localStorage.getItem(t)||""}catch{return""}}function Yt(t,e){try{localStorage.setItem(t,e)}catch{}}let Xt=class extends nt{constructor(){super(...arguments),this.narrow=!1,this._params={},this._componentsLoaded=!1,this._storedView=Qt(Ft),this._lastActive=Number(Qt(Jt))||0,this._lastWrite=0,this._onVisibility=()=>{document.hidden||this._checkIdle()},this._onActivity=()=>{this._componentsLoaded&&(this._checkIdle(),this._touch())}}set route(t){this._route=t;const e=t.path.split("/");"new"===e[1]?this._params={action:"new",blueprint:e[2]}:"edit"===e[1]?this._params={action:"edit",id:e[2]}:this._params={},this._componentsLoaded&&Yt(Ft,t.path)}get route(){return this._route}connectedCallback(){super.connectedCallback(),Gt.forEach(t=>window.addEventListener(t,this._onActivity,{capture:!0,passive:!0})),document.addEventListener("visibilitychange",this._onVisibility),this._idleTimer=window.setInterval(()=>this._checkIdle(),15e3),this._componentsLoaded&&this._checkIdle()}disconnectedCallback(){Gt.forEach(t=>window.removeEventListener(t,this._onActivity,{capture:!0})),document.removeEventListener("visibilitychange",this._onVisibility),window.clearInterval(this._idleTimer),super.disconnectedCallback()}_touch(){this._lastActive=Date.now(),this._lastActive-this._lastWrite>1e3&&(this._lastWrite=this._lastActive,Yt(Jt,String(this._lastActive)))}get _expired(){return this._lastActive>0&&Date.now()-this._lastActive>=3e5}_checkIdle(){this._expired&&(this._touch(),this._returnHome())}async _returnHome(){if(location.pathname!==$t&&!location.pathname.startsWith(`${$t}/`))return;const t=this.shadowRoot?.querySelector("switch-manager-switch-editor");if(!t?.isDirty&&![...Ht].some(t=>!!t.isDirty?.())){if(Ht.size>0)[...Ht].forEach(t=>t.closeDialog()),await At();else if(history.state?.dialog)return;await St()}}_restoreView(){const t=this._route?.path||"",e=this._lastActive>0&&!this._expired;location.pathname===$t&&e&&this._storedView.startsWith("/edit/")?Ct(`${$t}${this._storedView}`):(Yt(Ft,t),this._expired&&history.state?.from?.startsWith($t)&&this._returnHome())}render(){return this._componentsLoaded?"action"in this._params?I`
+    `]}};t([gt({attribute:!1})],Qt.prototype,"hass",void 0),t([gt({type:Boolean})],Qt.prototype,"narrow",void 0),t([gt({attribute:!1})],Qt.prototype,"panel",void 0),t([gt({attribute:!1})],Qt.prototype,"route",void 0),t([gt({attribute:!1})],Qt.prototype,"params",void 0),t([gt({attribute:!1})],Qt.prototype,"blueprint",void 0),t([gt({attribute:!1})],Qt.prototype,"config",void 0),t([gt({type:Boolean})],Qt.prototype,"disabled",void 0),t([_t()],Qt.prototype,"_subscribedMonitor",void 0),t([_t()],Qt.prototype,"_reloadListener",void 0),t([_t()],Qt.prototype,"sequence",void 0),t([_t()],Qt.prototype,"button_index",void 0),t([_t()],Qt.prototype,"action_index",void 0),t([_t()],Qt.prototype,"is_new",void 0),t([_t()],Qt.prototype,"_is_yaml",void 0),t([_t()],Qt.prototype,"_dirty",void 0),t([_t()],Qt.prototype,"_debug",void 0),t([_t()],Qt.prototype,"_block_save",void 0),t([_t()],Qt.prototype,"_errors",void 0),t([_t()],Qt.prototype,"_loadError",void 0),t([vt("#switch-svg")],Qt.prototype,"svg",void 0),t([vt("switch-manager-button-actions")],Qt.prototype,"button_actions",void 0),t([vt("ha-yaml-editor")],Qt.prototype,"_yamlEditor",void 0),Qt=t([dt("switch-manager-switch-editor")],Qt);const Yt="skip",Xt=(t,e)=>`${t}:${e}`;function te(t){const e=t.toLowerCase().trim().replace(/[_\s]+/g," ");return/^(press|single|single press|single click|short|short press|short release|click|pressed|press 1x)$/.test(e)?"press":/^(press 2x|double|double press|double click|double tap)$/.test(e)?"double":/^(press 3x|triple|triple press|triple click)$/.test(e)?"triple":/^(press 4x|quadruple|quadruple press)$/.test(e)?"quadruple":/^(press 5x|quintuple|quintuple press)$/.test(e)?"quintuple":/^(hold|long|long press|held|press and hold)$/.test(e)?"hold":/^(release|released|hold \(released\)|long \(released\)|long release|long press release|hold release)$/.test(e)?"release":/^(rotate|twist) (right|clockwise)$/.test(e)?"rotate right":/^(rotate|twist) (left|anti-?clockwise|counter-?clockwise)$/.test(e)?"rotate left":e}const ee=["on","off","up","down","left","right","toggle"],ie=[[["on","up"],["off","down"]],[["left"],["right"]]];function se(t){if(!t)return[];const e=[t.conditions,...t.actions.filter(t=>["press","init"].includes(te(t.title))).map(t=>t.conditions)],i=new Set;return e.forEach(t=>{const e=Array.isArray(t)?t.map(t=>String(t.value)):String(t||"").match(/'[^']*'|"[^"]*"/g)||[];e.forEach(t=>t.toLowerCase().split(/[^a-z]+/).forEach(t=>i.add(t)))}),ee.filter(t=>i.has(t))}function oe(t,e){const i=se(t.buttons[e])[0],s=1===t.buttons.length?"Button":`Button ${e+1}`;return i?`${s} (${i})`:s}function re(t,e){const i=(t,e)=>t.some(t=>e.includes(t));return ie.some(([s,o])=>i(t,s)&&i(e,o)||i(t,o)&&i(e,s))}function ae(t,e,i){const s={};if(i.forEach(t=>s[t.key]=""),t.id===e.id)return i.forEach(t=>{e.buttons[t.button]?.actions[t.action]&&(s[t.key]=t.key)}),s;const o=function(t,e,i){const s=new Map,o=new Set,r=(t,e)=>se(t.buttons[e]),a=t=>{i.forEach(i=>{if(s.has(i))return;const r=e.buttons.findIndex((e,s)=>!o.has(s)&&t(i,s));r<0||(s.set(i,r),o.add(r))})},n=(i,s)=>r(t,i).filter(t=>r(e,s).includes(t)).length;return a((t,e)=>t===e&&n(t,e)>0),a((t,e)=>n(t,e)>0),a((i,s)=>i===s&&!re(r(t,i),r(e,s))),a((i,s)=>!re(r(t,i),r(e,s))),s}(t,e,[...new Set(i.map(t=>t.button))]),r=new Set,a=t=>{i.forEach(i=>{const a=o.get(i.button);if(s[i.key]||void 0===a)return;const n=e.buttons[a].actions.findIndex((e,s)=>!r.has(Xt(a,s))&&t(i.title,e.title));n<0||(s[i.key]=Xt(a,n),r.add(s[i.key]))})};return a((t,e)=>t.toLowerCase()===e.toLowerCase()),a((t,e)=>te(t)===te(e)),s}function ne(t,e){const[i,s]=e.split(":").map(Number),o=t.buttons[i]?.actions[s]?.release_index;return null!=o}let ce=class extends lt{constructor(){super(...arguments),this._loaded=""}updated(){const t=this.blueprint?.id;if(!this.blueprint?.has_image||t===this._loaded)return;this._loaded=t,this._size=void 0;const e=new Image;e.onload=()=>{t===this._loaded&&(this._size=[e.width,e.height])},e.src=$t(`${t}.png`)}render(){if(!this._size)return j``;const[t,e]=this._size,i=.065*Math.max(t,e),s=this.blueprint.buttons.length>1;return j`<svg viewBox="0 0 ${t} ${e}">
+      <image href=${$t(`${this.blueprint.id}.png`)} width=${t} height=${e}></image>
+      ${s?this._markers(i,t).map(([t,e,s])=>Z`<circle cx=${e} cy=${s} r=${i}></circle>
+              <text x=${e} y=${s} font-size=${1.3*i}>${t+1}</text>`):""}
+    </svg>`}_markers(t,e){const i=[],s=(e,s)=>i.some(([,i,o])=>Math.hypot(i-e,o-s)<1.9*t);return this.blueprint.buttons.forEach((o,r)=>{const a=function(t){if(t.x>-1&&t.y>-1&&t.width>0)return t.height>0?[t.x+t.width/2,t.y+t.height/2]:[t.x,t.y]}(o)||this._pathCentre(o.d);if(!a)return;let[n,c]=a;for(let i=1;s(n,c)&&i<12;i++){const s=i%2?1:-1;n=a[0]+s*Math.ceil(i/2)*t*2,n=Math.min(Math.max(n,t),e-t),i>5&&(c=a[1]+2*t)}i.push([r,n,c])}),i}_pathCentre(t){if(!t)return;const e="http://www.w3.org/2000/svg",i=document.createElementNS(e,"svg"),s=document.createElementNS(e,"path");s.setAttribute("d",t),i.appendChild(s),i.style.cssText="position:absolute;width:0;height:0",document.body.appendChild(i);const o=s.getBBox();return i.remove(),[o.x+o.width/2,o.y+o.height/2]}static{this.styles=a`
+    :host {
+      display: block;
+      height: 150px;
+    }
+    svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.3));
+    }
+    circle {
+      fill: var(--primary-color);
+    }
+    text {
+      fill: var(--text-primary-color, #fff);
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-weight: 700;
+    }
+  `}};t([gt({attribute:!1})],ce.prototype,"blueprint",void 0),t([_t()],ce.prototype,"_size",void 0),ce=t([dt("switch-manager-button-map")],ce);let le=class extends lt{constructor(){super(...arguments),this.narrow=!1,this._sources=[],this._choices={},this._identifier="",this._error="",this._saving=!1,this._proposal={},this._loadedKey=""}get isDirty(){return!!this._identifier||this._sources.some(t=>this._choices[t.key]!==this._proposal[t.key])}willUpdate(t){const e=`${this.params.id}/${this.params.blueprint}`;t.has("params")&&e!==this._loadedKey&&this._load(e)}async _load(t){this._loadedKey=t,this._config=this._target=void 0,this._identifier=this._error="",this._sources=[];try{const[e,i]=await Promise.all([this.hass.callWS({type:Ct("configs"),config_id:this.params.id}),this.hass.callWS({type:Ct("blueprints"),blueprint_id:this.params.blueprint})]);if(t!==this._loadedKey)return;const s=e.config,o=i.blueprint;if(!s)throw new Error("Switch not found");if(!s.valid_blueprint||"object"!=typeof o)throw new Error("Blueprint is not loaded, check the logs");this._sources=function(t,e){const i=[];return t.buttons.forEach((t,s)=>{t.actions.forEach((t,o)=>{t.sequence?.length&&i.push({key:Xt(s,o),button:s,action:o,title:e.buttons[s]?.actions[o]?.title||`action ${o+1}`,data:t})})}),i}(s,s.blueprint),this._proposal=ae(s.blueprint,o,this._sources),this._choices={...this._proposal},this._config=s,this._target=o}catch(e){t===this._loadedKey&&(this._error=e?.message||"Could not load this switch")}}render(){const t=this._config,e=this._target;return j`
+      <div class="toolbar">
+        <ha-icon-button
+          .path=${"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"}
+          label="Back"
+          @click=${this._back}
+        ></ha-icon-button>
+        <div class="main-title">
+          Change device${t?` - ${t.name}`:""}
+        </div>
+      </div>
+      <div class="view">
+        <main>
+          ${t&&e?this._renderForm(t,e):j`<div class="state-message">
+                ${this._error?j`<ha-alert alert-type="error">${this._error}</ha-alert>`:"Loading…"}
+              </div>`}
+        </main>
+      </div>
+    `}_renderForm(t,e){const i=this._sources.filter(t=>!this._choices[t.key]).length,s=this._sources.filter(t=>this._choices[t.key]===Yt).length,o=this._sources.length-i-s,r=i?`Choose what happens to ${i} more action${i>1?"s":""}.`:this._identifier.trim()?"":"Enter the new device's identifier.";return j`
+      <ha-card outlined>
+        <div class="devices">
+          ${this._renderDevice("Now",t.blueprint)}
+          <ha-svg-icon .path=${"M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"}></ha-svg-icon>
+          ${this._renderDevice("New",e)}
+        </div>
+        <div class="pick">
+          <button @click=${this._pickBlueprint}>Pick a different device</button>
+        </div>
+      </ha-card>
+
+      <ha-card outlined>
+        <div class="section">
+          <h2>Actions</h2>
+          ${t.is_mismatch?j`<p class="warn">
+                This switch did not match its blueprint any more, so check each
+                destination carefully.
+              </p>`:K}
+          ${this._sources.length?this._sources.map(i=>this._renderSource(t,e,i)):j`<p class="hint">No actions are configured on this switch.</p>`}
+        </div>
+      </ha-card>
+
+      <ha-card outlined>
+        <div class="section">
+          <h2>New device identifier</h2>
+          <div class="identifier">
+            <input
+              type="text"
+              aria-label="Identifier"
+              placeholder=${e.mqtt_topic_format||"Identifier"}
+              .value=${this._identifier}
+              @input=${t=>this._identifier=t.target.value}
+            />
+            <button class="outlined" @click=${this._detect}>Detect</button>
+          </div>
+          <p class="hint">
+            ${e.service} identifier. The old one was
+            <code>${t.identifier||"empty"}</code>
+            (${t.blueprint.service}).
+          </p>
+        </div>
+      </ha-card>
+
+      <p class="hint summary">
+        Name, room, description, variables and enabled state are kept; rotation
+        is reset. ${o} action${1===o?"":"s"} will move${s?`, ${s} will be removed`:""}.
+      </p>
+      ${r?j`<p class="warn summary">${r}</p>`:K}
+      <div class="buttons">
+        <button class="outlined" @click=${this._back}>Cancel</button>
+        <button
+          class="primary"
+          ?disabled=${!!r||this._saving}
+          @click=${this._save}
+        >
+          Save
+        </button>
+      </div>
+    `}_renderDevice(t,e){return j`<div class="device">
+      <div class="caption">${t}</div>
+      <switch-manager-button-map .blueprint=${e}></switch-manager-button-map>
+      <div class="device-name">${e.name}</div>
+      <div class="caption">${e.service}</div>
+    </div>`}_renderSource(t,e,i){const s=this._choices[i.key],o=i.data.sequence.length,r=!!i.data.loop&&ne(t.blueprint,i.key),a=r&&!!s&&s!==Yt&&!ne(e,s),n=t=>this._sources.find(e=>e!==i&&this._choices[e.key]===t);return j`
+      <div class="row ${s?"":"open"}">
+        <div class="from">
+          <span class="what">
+            ${oe(t.blueprint,i.button)} · ${i.title}
+          </span>
+          <span class="hint">
+            ${o} step${o>1?"s":""} · ${i.data.mode}${r?" · repeats until release":""}
+          </span>
+        </div>
+        <select
+          aria-label="Destination for ${oe(t.blueprint,i.button)} ${i.title}"
+          @change=${t=>this._choose(i.key,t.target.value)}
+        >
+          <option value="" disabled ?selected=${!s}>Choose…</option>
+          <option value=${Yt} ?selected=${s===Yt}>Don't transfer</option>
+          ${e.buttons.map((t,i)=>j`<optgroup label=${oe(e,i)}>
+              ${t.actions.map((t,o)=>{const r=Xt(i,o);return j`<option value=${r} ?selected=${s===r}>
+                  ${oe(e,i)} · ${t.title}${n(r)?" (in use)":""}
+                </option>`})}
+            </optgroup>`)}
+        </select>
+        ${s?a?j`<span class="warn">
+              Repeat until release is not available here and will be turned off.
+            </span>`:K:j`<span class="warn">No destination yet.</span>`}
+      </div>
+    `}_choose(t,e){const i={...this._choices};e!==Yt&&Object.keys(i).forEach(t=>{i[t]===e&&(i[t]="")}),i[t]=e,this._choices=i}_back(){!async function(t){if(!Lt){Lt=!0;try{await St(),Et()?await Vt():At(t,!0)}finally{Lt=!1}}}(xt(`edit/${this.params.id}`))}_pickBlueprint(){Pt(this,"switch-manager-dialog-blueprint-selector",()=>Promise.resolve().then(function(){return Ut}),{onSelect:t=>At(xt(`change/${this.params.id}/${t.id}`),!0)})}_detect(){Pt(this,"switch-manager-dialog-identifier-auto-discovery",()=>Promise.resolve().then(function(){return Ce}),{switch_id:this._config?.id,identifier:this._identifier,blueprint:this._target,update:t=>this._identifier=t.identifier})}async _save(){const t=this.params.id;this._saving=!0;try{await this.hass.callWS({type:Ct("config/change_blueprint"),config_id:t,blueprint:this._target.id,identifier:this._identifier.trim(),transfers:this._sources.map(t=>({from:[t.button,t.action],to:this._choices[t.key]===Yt?null:this._choices[t.key].split(":").map(Number)}))}),zt(this,"Device changed"),history.state?.from===`${kt}/edit/${t}`?history.back():At(xt(`edit/${t}`),!0)}catch(t){zt(this,t.message)}this._saving=!1}static{this.styles=[qt,a`
+      main {
+        max-width: 720px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      ha-card {
+        display: block;
+      }
+      ha-alert {
+        display: block;
+      }
+      .state-message {
+        padding: 24px;
+        text-align: center;
+        color: var(--secondary-text-color);
+      }
+      .devices {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+      }
+      .devices > ha-svg-icon {
+        flex-shrink: 0;
+        color: var(--secondary-text-color);
+      }
+      .device {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+      }
+      .device-name {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .caption,
+      .hint {
+        font-size: 13px;
+        color: var(--secondary-text-color);
+        overflow-wrap: anywhere;
+      }
+      .pick {
+        text-align: center;
+        padding: 0 12px 8px;
+      }
+      .section {
+        padding: 16px;
+      }
+      h2 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        font-weight: 500;
+      }
+      .row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 0;
+        border-top: 1px solid var(--divider-color);
+      }
+      .row:first-of-type {
+        border-top: 0;
+      }
+      .from {
+        display: flex;
+        flex-direction: column;
+      }
+      .what {
+        font-weight: 500;
+      }
+      .warn {
+        font-size: 13px;
+        color: var(--warning-color, #b26a00);
+      }
+      select,
+      input {
+        min-height: 44px;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 8px 12px;
+        border: 1px solid var(--divider-color);
+        border-radius: 8px;
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+        font: inherit;
+      }
+      .row.open select {
+        border-color: var(--warning-color, #b26a00);
+      }
+      .identifier {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .identifier input {
+        flex: 1;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 20px;
+        border: 1px solid transparent;
+        border-radius: 22px;
+        background: none;
+        color: var(--primary-color);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      button.outlined {
+        border-color: var(--divider-color);
+      }
+      button.primary {
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .summary {
+        margin: 0 4px;
+      }
+      .buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      @media (max-width: 700px) {
+        .buttons button {
+          flex: 1;
+        }
+      }
+    `]}};t([gt({attribute:!1})],le.prototype,"hass",void 0),t([gt({type:Boolean})],le.prototype,"narrow",void 0),t([gt({attribute:!1})],le.prototype,"params",void 0),t([_t()],le.prototype,"_config",void 0),t([_t()],le.prototype,"_target",void 0),t([_t()],le.prototype,"_sources",void 0),t([_t()],le.prototype,"_choices",void 0),t([_t()],le.prototype,"_identifier",void 0),t([_t()],le.prototype,"_error",void 0),t([_t()],le.prototype,"_saving",void 0),le=t([dt("switch-manager-change-device")],le);const he=["ha-automation-action","ha-service-control","ha-selector","ha-yaml-editor","ha-card","ha-alert","ha-svg-icon","ha-icon-button","ha-menu-button","ha-switch","ha-formfield"],de="switch_manager:last-active",pe="switch_manager:last-view",ue=["pointerdown","pointermove","keydown","wheel","touchmove","scroll"];function ge(t){try{return localStorage.getItem(t)||""}catch{return""}}function _e(t,e){try{localStorage.setItem(t,e)}catch{}}let me=class extends lt{constructor(){super(...arguments),this.narrow=!1,this._params={},this._componentsLoaded=!1,this._storedView=ge(pe),this._lastActive=Number(ge(de))||0,this._lastWrite=0,this._onVisibility=()=>{document.hidden||this._checkIdle()},this._onActivity=()=>{this._componentsLoaded&&(this._checkIdle(),this._touch())}}set route(t){this._route=t;const e=t.path.split("/");"new"===e[1]?this._params={action:"new",blueprint:e[2]}:"edit"===e[1]?this._params={action:"edit",id:e[2]}:"change"===e[1]?this._params={action:"change",id:e[2],blueprint:e[3]}:this._params={},this._componentsLoaded&&_e(pe,t.path)}get route(){return this._route}connectedCallback(){super.connectedCallback(),ue.forEach(t=>window.addEventListener(t,this._onActivity,{capture:!0,passive:!0})),document.addEventListener("visibilitychange",this._onVisibility),this._idleTimer=window.setInterval(()=>this._checkIdle(),15e3),this._componentsLoaded&&this._checkIdle()}disconnectedCallback(){ue.forEach(t=>window.removeEventListener(t,this._onActivity,{capture:!0})),document.removeEventListener("visibilitychange",this._onVisibility),window.clearInterval(this._idleTimer),super.disconnectedCallback()}_touch(){this._lastActive=Date.now(),this._lastActive-this._lastWrite>1e3&&(this._lastWrite=this._lastActive,_e(de,String(this._lastActive)))}get _expired(){return this._lastActive>0&&Date.now()-this._lastActive>=3e5}_checkIdle(){this._expired&&(this._touch(),this._returnHome())}async _returnHome(){if(location.pathname!==kt&&!location.pathname.startsWith(`${kt}/`))return;const t=this.shadowRoot?.querySelector("switch-manager-switch-editor, switch-manager-change-device");if(!t?.isDirty&&![...Dt].some(t=>!!t.isDirty?.())){if(Dt.size>0)[...Dt].forEach(t=>t.closeDialog()),await St();else if(history.state?.dialog)return;await Mt()}}_restoreView(){const t=this._route?.path||"",e=this._lastActive>0&&!this._expired;location.pathname===kt&&e&&this._storedView.startsWith("/edit/")?At(`${kt}${this._storedView}`):(_e(pe,t),this._expired&&history.state?.from?.startsWith(kt)&&this._returnHome())}render(){return this._componentsLoaded?"change"===this._params.action?j`
+        <switch-manager-change-device
+          .hass=${this.hass}
+          .narrow=${this.narrow}
+          .params=${this._params}
+        ></switch-manager-change-device>
+      `:"action"in this._params?j`
         <switch-manager-switch-editor
           .hass=${this.hass}
           .narrow=${this.narrow}
@@ -1195,14 +1474,14 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           .panel=${this.panel}
           .params=${this._params}
         ></switch-manager-switch-editor>
-      `:I`
+      `:j`
       <switch-manager-index
         .hass=${this.hass}
         .narrow=${this.narrow}
         .route=${this._route}
         .panel=${this.panel}
       ></switch-manager-index>
-    `:I`<div class="loading">Loading…</div>`}async firstUpdated(){this.hass.loadFragmentTranslation("config"),this.hass.loadBackendTranslation("title"),this.hass.loadBackendTranslation("device_automation"),this.hass.loadBackendTranslation("config"),this.hass.loadBackendTranslation("services"),this.hass.loadBackendTranslation("selector"),this.hass.loadBackendTranslation("entity_component"),this._applyTheme();try{await async function(t){if(t.every(t=>customElements.get(t)))return;await mt(customElements.whenDefined("partial-panel-resolver"),"waiting for partial-panel-resolver");const e=document.createElement("partial-panel-resolver"),i=[{url_path:"tmp",component_name:"config"}];let s;if("function"==typeof e._getRoutes)s=e._getRoutes(i);else{if("function"!=typeof e._updateRoutes)throw new Error("partial-panel-resolver has neither _getRoutes nor _updateRoutes");e.hass={panels:i,auth:{},config:{state:"RUNNING"}},e._updateRoutes(),s=e.routerOptions}const o=s?.routes?.tmp;if(!o?.load)throw new Error("no tmp route in partial-panel-resolver");await mt(o.load(),"loading the config panel"),await mt(customElements.whenDefined("ha-panel-config"),"waiting for ha-panel-config");const r=document.createElement("ha-panel-config"),a=r.routerOptions?.routes?.automation;if(!a?.load)throw new Error("no automation route in ha-panel-config");await mt(a.load(),"loading the automation editor");const n=t.filter(t=>!customElements.get(t));if(n.length)throw new Error(`Failed to load components: ${n.join(", ")}`)}(Kt)}catch(t){console.error("switch_manager: loadHaComponents failed",t)}this._componentsLoaded=!0,await this.updateComplete,this._restoreView(),this._touch()}updated(t){super.updated(t);const e=t.get("hass");e&&e.themes!==this.hass.themes&&this._applyTheme()}provideHass(t){t.hass=this.hass}_applyTheme(){this.style.backgroundColor="var(--primary-background-color)",this.style.color="var(--primary-text-color)",this.style.fontFamily="var(--ha-font-family-body, Roboto, sans-serif)"}static{this.styles=a`
+    `:j`<div class="loading">Loading…</div>`}async firstUpdated(){this.hass.loadFragmentTranslation("config"),this.hass.loadBackendTranslation("title"),this.hass.loadBackendTranslation("device_automation"),this.hass.loadBackendTranslation("config"),this.hass.loadBackendTranslation("services"),this.hass.loadBackendTranslation("selector"),this.hass.loadBackendTranslation("entity_component"),this._applyTheme();try{await async function(t){if(t.every(t=>customElements.get(t)))return;await bt(customElements.whenDefined("partial-panel-resolver"),"waiting for partial-panel-resolver");const e=document.createElement("partial-panel-resolver"),i=[{url_path:"tmp",component_name:"config"}];let s;if("function"==typeof e._getRoutes)s=e._getRoutes(i);else{if("function"!=typeof e._updateRoutes)throw new Error("partial-panel-resolver has neither _getRoutes nor _updateRoutes");e.hass={panels:i,auth:{},config:{state:"RUNNING"}},e._updateRoutes(),s=e.routerOptions}const o=s?.routes?.tmp;if(!o?.load)throw new Error("no tmp route in partial-panel-resolver");await bt(o.load(),"loading the config panel"),await bt(customElements.whenDefined("ha-panel-config"),"waiting for ha-panel-config");const r=document.createElement("ha-panel-config"),a=r.routerOptions?.routes?.automation;if(!a?.load)throw new Error("no automation route in ha-panel-config");await bt(a.load(),"loading the automation editor");const n=t.filter(t=>!customElements.get(t));if(n.length)throw new Error(`Failed to load components: ${n.join(", ")}`)}(he)}catch(t){console.error("switch_manager: loadHaComponents failed",t)}this._componentsLoaded=!0,await this.updateComplete,this._restoreView(),this._touch()}updated(t){super.updated(t);const e=t.get("hass");e&&e.themes!==this.hass.themes&&this._applyTheme()}provideHass(t){t.hass=this.hass}_applyTheme(){this.style.backgroundColor="var(--primary-background-color)",this.style.color="var(--primary-text-color)",this.style.fontFamily="var(--ha-font-family-body, Roboto, sans-serif)"}static{this.styles=a`
     :host {
       display: block;
     }
@@ -1210,7 +1489,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
       padding: 24px;
       color: var(--secondary-text-color);
     }
-  `}};t([pt({attribute:!1})],Xt.prototype,"hass",void 0),t([pt({type:Boolean})],Xt.prototype,"narrow",void 0),t([pt({attribute:!1})],Xt.prototype,"panel",void 0),t([ut()],Xt.prototype,"_params",void 0),t([ut()],Xt.prototype,"_componentsLoaded",void 0),t([pt({attribute:!1})],Xt.prototype,"route",null),Xt=t([lt("switch-manager-panel")],Xt);let te=class extends nt{constructor(){super(...arguments),this._area=""}showDialog(t){Vt(this),this._params=t,this._area=t.config?.area||""}isDirty(){return!!this._params&&this._area!==(this._params.config?.area||"")}closeDialog(){this._params&&(this._params=void 0,Et(this))}render(){if(!this._params)return I``;const t=Object.values(this._params.areas||{}).sort((t,e)=>String(t.name).localeCompare(String(e.name))),e=t.some(t=>t.area_id===this._area);return I`
+  `}};t([gt({attribute:!1})],me.prototype,"hass",void 0),t([gt({type:Boolean})],me.prototype,"narrow",void 0),t([gt({attribute:!1})],me.prototype,"panel",void 0),t([_t()],me.prototype,"_params",void 0),t([_t()],me.prototype,"_componentsLoaded",void 0),t([gt({attribute:!1})],me.prototype,"route",null),me=t([dt("switch-manager-panel")],me);let ve=class extends lt{constructor(){super(...arguments),this._area=""}showDialog(t){Tt(this),this._params=t,this._area=t.config?.area||""}isDirty(){return!!this._params&&this._area!==(this._params.config?.area||"")}closeDialog(){this._params&&(this._params=void 0,Nt(this))}render(){if(!this._params)return j``;const t=Object.values(this._params.areas||{}).sort((t,e)=>String(t.name).localeCompare(String(e.name))),e=t.some(t=>t.area_id===this._area);return j`
       <switch-manager-dialog @closed=${this.closeDialog} heading="Room">
         <select
           class="select"
@@ -1218,10 +1497,10 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           @change=${t=>this._area=t.target.value}
         >
           <option value="" ?selected=${""===this._area}>No room</option>
-          ${this._area&&!e?I`<option value=${this._area} selected>
+          ${this._area&&!e?j`<option value=${this._area} selected>
                 ${this._area} (unknown)
               </option>`:""}
-          ${t.map(t=>I`<option
+          ${t.map(t=>j`<option
               value=${t.area_id}
               ?selected=${t.area_id===this._area}
             >
@@ -1247,13 +1526,13 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
       outline: none;
       border-color: var(--primary-color);
     }
-  `}};t([ut()],te.prototype,"_params",void 0),t([ut()],te.prototype,"_area",void 0),te=t([lt("switch-manager-dialog-set-room")],te);var ee=Object.freeze({__proto__:null,get SwitchManagerDialogSetRoom(){return te}});let ie=class extends nt{showDialog(t){Vt(this),this._params=t}closeDialog(){this._params&&(this._params=void 0,Et(this))}render(){return this._params?I`
+  `}};t([_t()],ve.prototype,"_params",void 0),t([_t()],ve.prototype,"_area",void 0),ve=t([dt("switch-manager-dialog-set-room")],ve);var be=Object.freeze({__proto__:null,get SwitchManagerDialogSetRoom(){return ve}});let fe=class extends lt{showDialog(t){Tt(this),this._params=t}closeDialog(){this._params&&(this._params=void 0,Nt(this))}render(){return this._params?j`
       <switch-manager-dialog
         @closed=${this._dismiss}
         .heading=${this._params.title||"Confirm"}
       >
         <div>${this._params.text||""}</div>
-        ${this._params.prompt?I`<input
+        ${this._params.prompt?j`<input
               id="prompt-input"
               class="text-input"
               type="text"
@@ -1270,7 +1549,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
           ${this._params.confirmText||"OK"}
         </button>
       </switch-manager-dialog>
-    `:I``}_dismiss(){this._params?.cancel?.(),this.closeDialog()}_confirm(){this._params?.confirm?.(),this.closeDialog()}static{this.styles=a`
+    `:j``}_dismiss(){this._params?.cancel?.(),this.closeDialog()}_confirm(){this._params?.confirm?.(),this.closeDialog()}static{this.styles=a`
     .text-input {
       width: 100%;
       box-sizing: border-box;
@@ -1283,7 +1562,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
       color: var(--primary-text-color);
       font: inherit;
     }
-  `}};t([ut()],ie.prototype,"_params",void 0),ie=t([lt("switch-manager-dialog-confirm")],ie);var se=Object.freeze({__proto__:null,get SwitchManagerDialogConfirm(){return ie}});const oe="__all__",re="__custom__";let ae=class extends nt{constructor(){super(...arguments),this._identifier="",this._discovered=[],this._listening=!1,this._instances=[],this._instanceChoice=oe,this._customBaseTopic="",this._instancesLoading=!1,this._error=""}showDialog(t){Vt(this),this._params=t,this._identifier=t.identifier||"",this._discovered=[],this._instances=[],this._instanceChoice=oe,this._customBaseTopic="",this._error="",this.hass=this.parentElement?.hass||document.querySelector("home-assistant")?.hass,t.blueprint?.is_zigbee2mqtt?this._loadInstances().then(()=>this._startDiscovery()):this._startDiscovery()}async _loadInstances(){this._instancesLoading=!0;try{const t=await this.hass.callWS({type:wt("zigbee2mqtt/instances")});this._instances=t.instances||[]}catch{this._instances=[]}finally{this._instancesLoading=!1}}_baseTopics(){if(this._params?.blueprint?.is_zigbee2mqtt){if(this._instanceChoice===re){const t=this._customBaseTopic.trim().replace(/^\/+|\/+$/g,"");return t?[t]:void 0}return this._instanceChoice===oe?this._instances.length?this._instances:void 0:[this._instanceChoice]}}_discoveryTopics(){const t=this._params?.blueprint?.mqtt_topic_format||"",e=this._baseTopics();if(!e)return[t];const i=t.split("/").slice(1).join("/");return e.map(t=>i?`${t}/${i}`:t)}_onInstanceChange(t){this._instanceChoice=t.target.value,this._restartDiscovery()}_onCustomBaseTopicChange(t){this._customBaseTopic=t.target.value,this._restartDiscovery()}_restartDiscovery(){this._stopDiscovery(),this._discovered=[],this._startDiscovery()}isDirty(){return!!this._params&&this._identifier!==(this._params.identifier||"")}closeDialog(){this._close(!1)}_close(t){if(!this._params)return;this._stopDiscovery();const e=this._params;this._params=void 0,e.onClose?.(t),Et(this)}async _startDiscovery(){const t=this._params.blueprint;if(t){this._listening=!0;try{this._unsubscribe=await this.hass.connection.subscribeMessage(t=>{t.identifier&&!this._discovered.some(e=>e.identifier===t.identifier)&&(this._discovered=[...this._discovered,{identifier:t.identifier,name:t.name}],this._identifier||this._selectIdentifier(t.identifier))},{type:wt("blueprints/auto_discovery"),blueprint_id:t.id,...this._baseTopics()?{base_topics:this._baseTopics()}:{}})}catch{this._listening=!1}}}_stopDiscovery(){this._unsubscribe?.(),this._unsubscribe=void 0,this._listening=!1}render(){return this._params?I`
+  `}};t([_t()],fe.prototype,"_params",void 0),fe=t([dt("switch-manager-dialog-confirm")],fe);var ye=Object.freeze({__proto__:null,get SwitchManagerDialogConfirm(){return fe}});const xe="__all__",we="__custom__";let $e=class extends lt{constructor(){super(...arguments),this._identifier="",this._discovered=[],this._listening=!1,this._instances=[],this._instanceChoice=xe,this._customBaseTopic="",this._instancesLoading=!1,this._error=""}showDialog(t){Tt(this),this._params=t,this._identifier=t.identifier||"",this._discovered=[],this._instances=[],this._instanceChoice=xe,this._customBaseTopic="",this._error="",this.hass=this.parentElement?.hass||document.querySelector("home-assistant")?.hass,t.blueprint?.is_zigbee2mqtt?this._loadInstances().then(()=>this._startDiscovery()):this._startDiscovery()}async _loadInstances(){this._instancesLoading=!0;try{const t=await this.hass.callWS({type:Ct("zigbee2mqtt/instances")});this._instances=t.instances||[]}catch{this._instances=[]}finally{this._instancesLoading=!1}}_baseTopics(){if(this._params?.blueprint?.is_zigbee2mqtt){if(this._instanceChoice===we){const t=this._customBaseTopic.trim().replace(/^\/+|\/+$/g,"");return t?[t]:void 0}return this._instanceChoice===xe?this._instances.length?this._instances:void 0:[this._instanceChoice]}}_discoveryTopics(){const t=this._params?.blueprint?.mqtt_topic_format||"",e=this._baseTopics();if(!e)return[t];const i=t.split("/").slice(1).join("/");return e.map(t=>i?`${t}/${i}`:t)}_onInstanceChange(t){this._instanceChoice=t.target.value,this._restartDiscovery()}_onCustomBaseTopicChange(t){this._customBaseTopic=t.target.value,this._restartDiscovery()}_restartDiscovery(){this._stopDiscovery(),this._discovered=[],this._startDiscovery()}isDirty(){return!!this._params&&this._identifier!==(this._params.identifier||"")}closeDialog(){this._close(!1)}_close(t){if(!this._params)return;this._stopDiscovery();const e=this._params;this._params=void 0,e.onClose?.(t),Nt(this)}async _startDiscovery(){const t=this._params.blueprint;if(t){this._listening=!0;try{this._unsubscribe=await this.hass.connection.subscribeMessage(t=>{t.identifier&&!this._discovered.some(e=>e.identifier===t.identifier)&&(this._discovered=[...this._discovered,{identifier:t.identifier,name:t.name}],this._identifier||this._selectIdentifier(t.identifier))},{type:Ct("blueprints/auto_discovery"),blueprint_id:t.id,...this._baseTopics()?{base_topics:this._baseTopics()}:{}})}catch{this._listening=!1}}}_stopDiscovery(){this._unsubscribe?.(),this._unsubscribe=void 0,this._listening=!1}render(){return this._params?j`
       <switch-manager-dialog
         @closed=${this.closeDialog}
         heading="Switch Identifier"
@@ -1296,21 +1575,21 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
             .value=${this._identifier}
             @input=${t=>{this._identifier=t.target.value,this._error=""}}
           />
-          ${this._error?I`<div class="error">${this._error}</div>`:""}
-          ${this._params.required&&!this._identifier?I`<div class="identifier-ref hint">
+          ${this._error?j`<div class="error">${this._error}</div>`:""}
+          ${this._params.required&&!this._identifier?j`<div class="identifier-ref hint">
                 A switch needs an identifier before it can be saved. Press a
                 button on the switch and pick it from the list below, or type
                 the identifier yourself.
               </div>`:""}
 
-          ${"event_entity"===this._params.blueprint?.event_type?I`<div class="identifier-ref">
+          ${"event_entity"===this._params.blueprint?.event_type?j`<div class="identifier-ref">
                 Identifier is the Home Assistant <b>device id</b> of the remote;
                 its <code>event.*</code> entities are used.
                 |
                 <a href="/config/devices/dashboard" target="_blank" rel="noreferrer"
                   >Devices</a
                 >
-              </div>`:this._params.blueprint?.mqtt_topic_format?I`${this._params.blueprint.is_zigbee2mqtt?this._renderInstanceSelector():""}
+              </div>`:this._params.blueprint?.mqtt_topic_format?j`${this._params.blueprint.is_zigbee2mqtt?this._renderInstanceSelector():""}
                 <div class="identifier-ref">
                   MQTT Discovery Topic${this._discoveryTopics().length>1?"s":""}:
                   <b>${this._discoveryTopics().join(", ")}</b>
@@ -1318,7 +1597,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                   <a href="/config/mqtt" target="_blank" rel="noreferrer"
                     >MQTT Tool</a
                   >
-                </div>`:this._params.blueprint?.event_type?I`<div class="identifier-ref">
+                </div>`:this._params.blueprint?.event_type?j`<div class="identifier-ref">
                 Event Type: <b>${this._params.blueprint.event_type}</b>
                 |
                 <a href="/developer-tools/event" target="_blank" rel="noreferrer"
@@ -1326,21 +1605,21 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                 >
               </div>`:""}
 
-          ${this._listening?I`
+          ${this._listening?j`
                 <div class="discovery">
                   <p>
                     Press a button on your switch to auto-discover its
                     identifier...
                   </p>
                   <div class="spinner"></div>
-                  ${this._discovered.length?I`
+                  ${this._discovered.length?j`
                         <div class="discovered-list">
-                          ${this._discovered.map(t=>I`
+                          ${this._discovered.map(t=>j`
                               <div
                                 class="list-item ${t.identifier===this._identifier?"selected":""}"
                                 @click=${()=>this._selectIdentifier(t.identifier)}
                               >
-                                ${t.name?I`<b>${t.name}</b>
+                                ${t.name?j`<b>${t.name}</b>
                                       <span class="list-item-sub">${t.identifier}</span>`:t.identifier}
                               </div>
                             `)}
@@ -1352,28 +1631,28 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
         <button slot="actions" class="primary" @click=${this._save}>Save</button>
       </switch-manager-dialog>
-    `:I``}_renderInstanceSelector(){return this._instancesLoading?I`<div class="identifier-ref">Looking for Zigbee2MQTT instances...</div>`:I`
+    `:j``}_renderInstanceSelector(){return this._instancesLoading?j`<div class="identifier-ref">Looking for Zigbee2MQTT instances...</div>`:j`
       <div class="instance-select">
         <label>
           Zigbee2MQTT instance
           <select .value=${this._instanceChoice} @change=${this._onInstanceChange}>
-            ${this._instances.length?I`<option value=${oe}>
+            ${this._instances.length?j`<option value=${xe}>
                     All (${this._instances.length} found)
                   </option>
-                  ${this._instances.map(t=>I`<option value=${t}>${t}</option>`)}`:I`<option value=${oe}>
+                  ${this._instances.map(t=>j`<option value=${t}>${t}</option>`)}`:j`<option value=${xe}>
                   Default (${"zigbee2mqtt"})
                 </option>`}
-            <option value=${re}>Custom base topic...</option>
+            <option value=${we}>Custom base topic...</option>
           </select>
         </label>
-        ${this._instanceChoice===re?I`<input
+        ${this._instanceChoice===we?j`<input
               class="text-input"
               type="text"
               placeholder="Base topic, e.g. zigbee2mqtt"
               .value=${this._customBaseTopic}
               @change=${this._onCustomBaseTopicChange}
             />`:""}
-        ${this._instances.length?"":I`<div class="identifier-ref hint">
+        ${this._instances.length?"":j`<div class="identifier-ref hint">
               No Zigbee2MQTT instance detected on the broker (no retained
               <code>+/bridge/state</code>). Listening on the blueprint default;
               pick "Custom base topic..." if yours differs.
@@ -1485,7 +1764,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         transform: rotate(360deg);
       }
     }
-  `}};t([ut()],ae.prototype,"_params",void 0),t([ut()],ae.prototype,"_identifier",void 0),t([ut()],ae.prototype,"_discovered",void 0),t([ut()],ae.prototype,"_listening",void 0),t([ut()],ae.prototype,"_instances",void 0),t([ut()],ae.prototype,"_instanceChoice",void 0),t([ut()],ae.prototype,"_customBaseTopic",void 0),t([ut()],ae.prototype,"_instancesLoading",void 0),t([ut()],ae.prototype,"_error",void 0),ae=t([lt("switch-manager-dialog-identifier-auto-discovery")],ae);var ne=Object.freeze({__proto__:null,get SwitchManagerDialogIdentifierAutoDiscovery(){return ae}});let ce=class extends nt{constructor(){super(...arguments),this._name="",this._description=""}showDialog(t){Vt(this),this._params=t,this._name=t.config?.name||"",this._description=t.config?.description||""}isDirty(){const t=this._params?.config;return!!t&&(this._name!==(t.name||"")||this._description!==(t.description||""))}closeDialog(){this._close(!1)}_close(t){if(!this._params)return;const e=this._params;this._params=void 0,e.onClose?.(t),Et(this)}render(){return this._params?I`
+  `}};t([_t()],$e.prototype,"_params",void 0),t([_t()],$e.prototype,"_identifier",void 0),t([_t()],$e.prototype,"_discovered",void 0),t([_t()],$e.prototype,"_listening",void 0),t([_t()],$e.prototype,"_instances",void 0),t([_t()],$e.prototype,"_instanceChoice",void 0),t([_t()],$e.prototype,"_customBaseTopic",void 0),t([_t()],$e.prototype,"_instancesLoading",void 0),t([_t()],$e.prototype,"_error",void 0),$e=t([dt("switch-manager-dialog-identifier-auto-discovery")],$e);var Ce=Object.freeze({__proto__:null,get SwitchManagerDialogIdentifierAutoDiscovery(){return $e}});let ke=class extends lt{constructor(){super(...arguments),this._name="",this._description=""}showDialog(t){Tt(this),this._params=t,this._name=t.config?.name||"",this._description=t.config?.description||""}isDirty(){const t=this._params?.config;return!!t&&(this._name!==(t.name||"")||this._description!==(t.description||""))}closeDialog(){this._close(!1)}_close(t){if(!this._params)return;const e=this._params;this._params=void 0,e.onClose?.(t),Nt(this)}render(){return this._params?j`
       <switch-manager-dialog @closed=${this.closeDialog} heading="Rename Switch">
         <input
           class="text-input"
@@ -1505,7 +1784,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
         <button slot="actions" class="primary" @click=${this._save}>Save</button>
       </switch-manager-dialog>
-    `:I``}_save(){this._name.trim()&&this._params?.update?.({name:this._name.trim(),description:this._description.trim()||null}),this._close(!0)}static{this.styles=a`
+    `:j``}_save(){this._name.trim()&&this._params?.update?.({name:this._name.trim(),description:this._description.trim()||null}),this._close(!0)}static{this.styles=a`
     .text-input {
       width: 100%;
       box-sizing: border-box;
@@ -1524,10 +1803,10 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
       outline: none;
       border-color: var(--primary-color);
     }
-  `}};t([ut()],ce.prototype,"_params",void 0),t([ut()],ce.prototype,"_name",void 0),t([ut()],ce.prototype,"_description",void 0),ce=t([lt("switch-manager-dialog-rename-switch")],ce);var le=Object.freeze({__proto__:null,get SwitchManagerDialogRenameSwitch(){return ce}});let he=class extends nt{constructor(){super(...arguments),this._switches=[],this._copyVariables=!0,this._loading=!1,this._error=""}showDialog(t){Vt(this),this._params=t,this.hass=this.parentElement?.hass||document.querySelector("home-assistant")?.hass,this._loadSwitches()}closeDialog(){if(!this._params)return;const t=this._params;this._params=void 0,this._switches=[],t.onClose?.(),Et(this)}async _loadSwitches(){this._loading=!0,this._error="";try{const t=await this.hass.callWS({type:wt("copy_from_list"),blueprint_id:this._params.blueprint_id,skip_config_id:this._params.current_switch_id||""});this._switches=t.switches}catch(t){this._error=t?.message||"Could not load switches"}this._loading=!1}render(){return this._params?I`
+  `}};t([_t()],ke.prototype,"_params",void 0),t([_t()],ke.prototype,"_name",void 0),t([_t()],ke.prototype,"_description",void 0),ke=t([dt("switch-manager-dialog-rename-switch")],ke);var Ae=Object.freeze({__proto__:null,get SwitchManagerDialogRenameSwitch(){return ke}});let Se=class extends lt{constructor(){super(...arguments),this._switches=[],this._copyVariables=!0,this._loading=!1,this._error=""}showDialog(t){Tt(this),this._params=t,this.hass=this.parentElement?.hass||document.querySelector("home-assistant")?.hass,this._loadSwitches()}closeDialog(){if(!this._params)return;const t=this._params;this._params=void 0,this._switches=[],t.onClose?.(),Nt(this)}async _loadSwitches(){this._loading=!0,this._error="";try{const t=await this.hass.callWS({type:Ct("copy_from_list"),blueprint_id:this._params.blueprint_id,skip_config_id:this._params.current_switch_id||""});this._switches=t.switches}catch(t){this._error=t?.message||"Could not load switches"}this._loading=!1}render(){return this._params?j`
       <switch-manager-dialog @closed=${this.closeDialog} heading="Copy From">
         <div class="content">
-          ${this._loading?I`<p>Loading…</p>`:this._error?I`<p>${this._error}</p>`:0===this._switches.length?I`<p>No other switches with this blueprint found.</p>`:I`
+          ${this._loading?j`<p>Loading…</p>`:this._error?j`<p>${this._error}</p>`:0===this._switches.length?j`<p>No other switches with this blueprint found.</p>`:j`
                 <label class="checkbox">
                   <input
                     type="checkbox"
@@ -1537,7 +1816,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
                   Copy variables
                 </label>
                 <div class="switch-list">
-                  ${this._switches.map(t=>I`
+                  ${this._switches.map(t=>j`
                       <div
                         class="list-item"
                         @click=${()=>this._selectSwitch(t)}
@@ -1550,7 +1829,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         </div>
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
       </switch-manager-dialog>
-    `:I``}_selectSwitch(t){this._params?.update?.({buttons:JSON.parse(JSON.stringify(t.buttons)),variables:!!this._copyVariables&&JSON.parse(JSON.stringify(t.variables||{}))}),this.closeDialog()}static{this.styles=a`
+    `:j``}_selectSwitch(t){this._params?.update?.({buttons:JSON.parse(JSON.stringify(t.buttons)),variables:!!this._copyVariables&&JSON.parse(JSON.stringify(t.variables||{}))}),this.closeDialog()}static{this.styles=a`
     .content {
       min-width: 0;
     }
@@ -1572,7 +1851,7 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
       margin-bottom: 8px;
       cursor: pointer;
     }
-  `}};t([ut()],he.prototype,"_params",void 0),t([ut()],he.prototype,"_switches",void 0),t([ut()],he.prototype,"_copyVariables",void 0),t([ut()],he.prototype,"_loading",void 0),t([ut()],he.prototype,"_error",void 0),he=t([lt("switch-manager-dialog-copy-from")],he);var de=Object.freeze({__proto__:null,get SwitchManagerDialogCopyFrom(){return he}});let pe=class extends nt{constructor(){super(...arguments),this._variables={}}showDialog(t){Vt(this),this._params=t,this._variables=JSON.parse(JSON.stringify(t.config?.variables||{})),this.updateComplete.then(()=>this._yamlEditor?.setValue(this._variables))}isDirty(){return!!this._params&&JSON.stringify(this._variables)!==JSON.stringify(this._params.config?.variables||{})}closeDialog(){if(!this._params)return;const t=this._params;this._params=void 0,t.onClose?.(),Et(this)}render(){return this._params?I`
+  `}};t([_t()],Se.prototype,"_params",void 0),t([_t()],Se.prototype,"_switches",void 0),t([_t()],Se.prototype,"_copyVariables",void 0),t([_t()],Se.prototype,"_loading",void 0),t([_t()],Se.prototype,"_error",void 0),Se=t([dt("switch-manager-dialog-copy-from")],Se);var Le=Object.freeze({__proto__:null,get SwitchManagerDialogCopyFrom(){return Se}});let Ve=class extends lt{constructor(){super(...arguments),this._variables={}}showDialog(t){Tt(this),this._params=t,this._variables=JSON.parse(JSON.stringify(t.config?.variables||{})),this.updateComplete.then(()=>this._yamlEditor?.setValue(this._variables))}isDirty(){return!!this._params&&JSON.stringify(this._variables)!==JSON.stringify(this._params.config?.variables||{})}closeDialog(){if(!this._params)return;const t=this._params;this._params=void 0,t.onClose?.(),Nt(this)}render(){return this._params?j`
       <switch-manager-dialog @closed=${this.closeDialog} heading="Variables">
         <div class="content">
           <ha-yaml-editor
@@ -1583,8 +1862,8 @@ function t(t,e,i,s){var o,r=arguments.length,a=r<3?e:null===s?s=Object.getOwnPro
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
         <button slot="actions" class="primary" @click=${this._save}>Save</button>
       </switch-manager-dialog>
-    `:I``}_save(){this._params?.update?.({variables:this._variables}),this.closeDialog()}static{this.styles=a`
+    `:j``}_save(){this._params?.update?.({variables:this._variables}),this.closeDialog()}static{this.styles=a`
     .content {
       min-width: 0;
     }
-  `}};t([ut()],pe.prototype,"_params",void 0),t([ut()],pe.prototype,"_variables",void 0),t([_t("ha-yaml-editor")],pe.prototype,"_yamlEditor",void 0),pe=t([lt("switch-manager-dialog-variables-editor")],pe);var ue=Object.freeze({__proto__:null,get SwitchManagerDialogVariablesEditor(){return pe}});export{Xt as SwitchManagerPanel};
+  `}};t([_t()],Ve.prototype,"_params",void 0),t([_t()],Ve.prototype,"_variables",void 0),t([vt("ha-yaml-editor")],Ve.prototype,"_yamlEditor",void 0),Ve=t([dt("switch-manager-dialog-variables-editor")],Ve);var He=Object.freeze({__proto__:null,get SwitchManagerDialogVariablesEditor(){return Ve}});export{me as SwitchManagerPanel};

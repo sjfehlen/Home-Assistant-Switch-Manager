@@ -75,7 +75,7 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
     });
 
     return html`
-      <switch-manager-dialog wide @closed=${this.closeDialog} heading="Select Blueprint">
+      <switch-manager-dialog wide @closed=${this.closeDialog} heading=${this._params.onSelect ? "Select new device" : "Select Blueprint"}>
         <div class="filters">
           <input
             class="search"
@@ -138,9 +138,11 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
   private async _selectBlueprint(bp: Blueprint) {
     // Close first and let HA remove the dialog's history entry, so "back" from
     // the new switch lands straight on the list.
+    const onSelect = this._params?.onSelect;
     this.closeDialog();
     await dialogHistorySettled();
-    navigate(navigateTo(`new/${bp.id}`));
+    if (onSelect) onSelect(bp);
+    else navigate(navigateTo(`new/${bp.id}`));
   }
 
   static styles = [

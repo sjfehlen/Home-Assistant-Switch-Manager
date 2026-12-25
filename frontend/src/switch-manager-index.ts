@@ -36,6 +36,8 @@ const mdiArrowUp = "M7,15L12,10L17,15H7Z";
 const mdiArrowDown = "M7,10L12,15L17,10H7Z";
 const mdiContentCopy =
   "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z";
+const mdiSwap =
+  "M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z";
 const mdiRoom = "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z";
 const mdiMagnify =
   "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z";
@@ -163,6 +165,16 @@ export class SwitchManagerIndex extends LitElement {
         label: "Room",
         action: () => this._showRoomDialog(item),
       },
+      // Needs the old blueprint: without it the actions are not loaded.
+      ...(item.switch.valid_blueprint
+        ? [
+            {
+              path: mdiSwap,
+              label: "Change device",
+              action: () => this._changeDevice(item.switch_id),
+            },
+          ]
+        : []),
       {
         path: mdiContentCopy,
         label: "Duplicate",
@@ -469,6 +481,18 @@ export class SwitchManagerIndex extends LitElement {
     } catch (e: any) {
       showToast(this, e.message);
     }
+  }
+
+  private _changeDevice(switchId: string) {
+    showDialog(
+      this,
+      "switch-manager-dialog-blueprint-selector",
+      () => import("./dialogs/blueprint-selector"),
+      {
+        onSelect: (blueprint: { id: string }) =>
+          navigate(navigateTo(`change/${switchId}/${blueprint.id}`)),
+      }
+    );
   }
 
   private _showBlueprintDialog() {
