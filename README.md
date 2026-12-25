@@ -54,7 +54,7 @@ To keep two remotes or wall switches in step, open the switch's **Identifier** d
 
 Select a button in the editor and pick an icon to see at a glance what it does. It is drawn over the device picture (the image files are not changed) and saved with the switch. The list shows them too, with a larger thumbnail for devices with several buttons.
 
-#### Lights (Zooz ZEN32 and Inovelli VZW31-SN on Z-Wave JS)
+#### Lights (Zooz ZEN32 and ZEN37, Inovelli VZW31-SN on Z-Wave JS)
 
 <p><img src="images/panel-lights.png" width="40%" alt="Editor with a ZEN32 whose button lights are shown in color, the selected button outlined in black and white (demo data)" /></p>
 
@@ -70,7 +70,9 @@ Select a button in the editor and pick an icon to see at a glance what it does. 
 
 With several identifiers on a switch all of them are written and the first is shown. Parameters are only written when something changes, one at a time. Removing a light's settings leaves it as it was last set, and if something else also drives the same light, the last write wins.
 
-Other devices can be added with a `lights` section in their blueprint; see the two blueprints above.
+**The ZEN37 wall remote** has one small light at its top left that only blinks when a button is pressed, so it cannot stay on or follow anything. You can choose each button's blink color and one brightness for the whole remote (0 turns it off); anything left as is is never written. The picture blinks in the reported color when a press arrives while the panel is open, and **Show blink on picture** previews it. The remote runs on battery: a change is queued and applies when it next wakes, and the panel shows what it still reports until then.
+
+Other devices can be added with a `lights` section in their blueprint (`leds` for lights that stay on, `flash` for a press light); see the blueprints above.
 
 ## How to install
 

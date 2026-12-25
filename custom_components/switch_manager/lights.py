@@ -9,6 +9,7 @@ loaded config entry, so a Home Assistant without Z-Wave works as before.
 """
 import asyncio
 import colorsys
+import copy
 import re
 import time
 from datetime import timedelta
@@ -34,8 +35,11 @@ from .const import DOMAIN, LOGGER
 
 ZWAVE_DOMAIN = "zwave_js"
 NODE_DEAD = 3
+NODE_ASLEEP = 1
 CONFIG_CC = 112
 WRITE_DELAY = 0.25
+# A sleeping device queues the write; never wait for it to wake
+WRITE_TIMEOUT = 10
 RECHECK = timedelta(seconds=30)
 
 # name -> (screen color, hue parameter value used by 0-255 color wheels)
@@ -97,10 +101,28 @@ DEFAULTS = {
 
 _PARAM_PAIR = vol.Schema({vol.Required("color"): int, vol.Required("brightness"): int})
 
-BLUEPRINT_LIGHTS_SCHEMA = vol.Schema({
+# One small light that only blinks when a button is pressed (battery remotes):
+# a color parameter per button, one brightness, and where it sits on the picture.
+_FLASH = vol.Schema({
+    vol.Required("x"): int,
+    vol.Required("y"): int,
+    vol.Required("r"): int,
+    vol.Required("brightness"): int,
+    vol.Required("buttons"): [{vol.Required("button"): int, vol.Required("color"): int}],
+})
+
+
+def _lights_or_flash(spec: dict) -> dict:
+    if not spec.get("flash") and not (spec.get("load") and spec.get("leds")):
+        raise vol.Invalid("lights needs either load and leds, or flash")
+    return spec
+
+
+BLUEPRINT_LIGHTS_SCHEMA = vol.All(vol.Schema({
     vol.Required("models"): [cv.string],
+    vol.Optional("flash"): _FLASH,
     # The value that tells whether the load is on
-    vol.Required("load"): {
+    vol.Optional("load"): {
         vol.Required("command_class"): int,
         vol.Optional("property", default="currentValue"): cv.string,
     },
@@ -115,7 +137,7 @@ BLUEPRINT_LIGHTS_SCHEMA = vol.Schema({
         vol.Required("always_off"): int,
         vol.Required("always_on"): int,
     },
-    vol.Required("leds"): [vol.Any(
+    vol.Optional("leds", default=list): [vol.Any(
         # One light per button: mode / color / brightness parameters
         vol.Schema({
             vol.Required("button"): int,
@@ -135,7 +157,7 @@ BLUEPRINT_LIGHTS_SCHEMA = vol.Schema({
             vol.Optional("effect"): int,
         }),
     )],
-})
+}), _lights_or_flash)
 
 
 def is_bar(led: dict) -> bool:
@@ -208,7 +230,13 @@ _NIGHT = vol.Schema({
     vol.Optional("color"): _COLOR,
     vol.Optional("brightness"): vol.All(int, vol.Range(min=0, max=100)),
 })
+# Only what is chosen here is ever written
+_FLASH_CHOICE = vol.Schema({
+    vol.Optional("colors"): {cv.string: vol.In(list(COLORS))},
+    vol.Optional("brightness"): vol.All(int, vol.Range(min=0, max=100)),
+})
 SWITCH_LIGHTS_SCHEMA = vol.Schema({
+    vol.Optional("flash"): _FLASH_CHOICE,
     vol.Optional("night"): vol.Any(None, _NIGHT),
     vol.Optional("leds"): {cv.string: _LED},
 })
@@ -292,6 +320,15 @@ def clean_lights(lights, blueprint) -> dict:
     if not lights or not spec:
         return {}
     lights = SWITCH_LIGHTS_SCHEMA(lights)
+    if flash := spec.get("flash"):
+        chosen = lights.get("flash") or {}
+        buttons = {str(b["button"]) for b in flash["buttons"]}
+        colors = {k: v for k, v in chosen.get("colors", {}).items()
+                  if k in buttons and v in spec["colors"]}
+        kept = {"colors": colors} if colors else {}
+        if "brightness" in chosen:
+            kept["brightness"] = chosen["brightness"]
+        return {"flash": kept} if kept else {}
     leds = {}
     for key, led in (lights.get("leds") or {}).items():
         if not key.isdigit() or int(key) >= len(spec["leds"]):
@@ -377,7 +414,8 @@ def named_value(value, name) -> int | None:
 def level_value(value, percent: int) -> int:
     """Nearest brightness the parameter offers: scales differ between firmwares."""
     states = getattr(value.metadata, "states", None) or {}
-    options = [(int(raw), _percent(str(label))) for raw, label in states.items()]
+    options = [(int(raw), 0 if str(label).lower() == "off" else _percent(str(label)))
+               for raw, label in states.items()]
     options = [(raw, pct) for raw, pct in options if pct is not None]
     if options:
         return min(options, key=lambda o: abs(o[1] - percent))[0]
@@ -427,9 +465,31 @@ def read_effect(node, parameter: int):
     return tuple(parts)
 
 
+def is_asleep(node) -> bool:
+    return int(getattr(node, "status", 0) or 0) == NODE_ASLEEP
+
+
+def read_flash(node, spec: dict) -> dict:
+    """What the remote last reported, and whether it can hear anything now."""
+    flash = spec["flash"]
+    colors = {}
+    for button in flash["buttons"]:
+        value = config_value(node, button["color"])
+        if value is not None and value.value is not None:
+            name = state_label(value, value.value).strip().lower()
+            if name in COLORS:
+                colors[str(button["button"])] = name
+    value = config_value(node, flash["brightness"])
+    brightness = None
+    if value is not None and value.value is not None:
+        label = state_label(value, value.value)
+        brightness = 0 if label.lower() == "off" else _percent(label)
+    return {"asleep": is_asleep(node), "colors": colors, "brightness": brightness}
+
+
 def read_lights(node, spec: dict, effect_since: dict) -> list:
     """What each light of the device is showing right now."""
-    on = load_is_on(node, spec["load"])
+    on = load_is_on(node, spec["load"]) if "load" in spec else False
     result = []
     for index, led in enumerate(spec["leds"]):
         state = {"led": index, "lit": False, "color": None, "brightness": 0, "effect": None}
@@ -574,8 +634,10 @@ class LightController:
         self._untrack = None
         # (node_id, led) -> what was last written successfully
         self._applied = {}
-        # (node_id, parameter) -> value written but not yet reported back
-        self._written = {}
+        # (node_id, parameter) -> (node, value written, value reported then).
+        # Shared and kept across restarts of this controller: a sleeping device
+        # can leave a write waiting for hours, and it must not be queued again.
+        self._written = hass.data[DOMAIN].setdefault("light_queued", {})
         self._dirty = False
         self._task = None
         self._stopped = False
@@ -691,20 +753,12 @@ class LightController:
             self._node_listeners.pop(event)()
         self._nodes[node_id] = node
         self._applied = {k: v for k, v in self._applied.items() if k[0] != node_id}
-        self._written = {k: v for k, v in self._written.items() if k[0] != node_id}
-
-        @callback
-        def reported(event):
-            value = event.get("value")
-            if value is not None and value.command_class == CONFIG_CC:
-                self._written.pop((node_id, value.property_), None)
 
         @callback
         def revived(event):
             self._applied = {k: v for k, v in self._applied.items() if k[0] != node_id}
             self._trigger()
 
-        self._node_listeners[(node_id, "value")] = node.on("value updated", reported)
         self._node_listeners[(node_id, "alive")] = node.on("alive", revived)
 
     async def async_apply(self):
@@ -722,8 +776,9 @@ class LightController:
             if identifier not in identifiers or not leds.get(str(index), {}).get("alerts"):
                 await self._clear_alert(spec, identifier, index, word)
 
+        flash = lights.get("flash")
         for identifier in identifiers:
-            found = find_node(self.hass, spec["models"], identifier) if leds else None
+            found = find_node(self.hass, spec["models"], identifier) if leds or flash else None
             if not found:
                 continue
             driver, node = found
@@ -731,6 +786,8 @@ class LightController:
             if is_dead(node):
                 self._applied = {k: v for k, v in self._applied.items() if k[0] != node.node_id}
                 continue
+            if flash:
+                await self._apply_flash(driver, node, spec["flash"], flash)
             for key, led in leds.items():
                 index = int(key)
                 light = spec["leds"][index]
@@ -738,6 +795,22 @@ class LightController:
                     await self._apply_bar(driver, node, identifier, index, light, led, night, own)
                 else:
                     await self._apply_indicator(driver, node, index, light, led, night, spec["modes"], own)
+
+    async def _apply_flash(self, driver, node, light, chosen):
+        key = (node.node_id, "flash")
+        if self._applied.get(key) == chosen:
+            return
+        writes = []
+        for button in light["buttons"]:
+            name = chosen.get("colors", {}).get(str(button["button"]))
+            value = config_value(node, button["color"])
+            if name and value is not None and (raw := named_value(value, name)) is not None:
+                writes.append((button["color"], raw))
+        value = config_value(node, light["brightness"])
+        if "brightness" in chosen and value is not None:
+            writes.append((light["brightness"], level_value(value, chosen["brightness"])))
+        if await self._write_all(driver, node, writes):
+            self._applied[key] = copy.deepcopy(chosen)
 
     async def _apply_indicator(self, driver, node, index, light, led, night, modes, own):
         look = indicator_look(self.hass, led, night, own)
@@ -824,11 +897,15 @@ class LightController:
             if current is None:
                 LOGGER.debug("Node %s has no parameter %s", node.node_id, parameter)
                 return False
-            if self._written.get((node.node_id, parameter), current.value) == raw:
+            entry = self._written.get((node.node_id, parameter))
+            # Still waiting if it is the same node and nothing was reported since
+            waiting = entry and entry[0] is node and entry[2] == current.value
+            if (entry[1] if waiting else current.value) == raw:
                 continue
+            before = current.value
             if not await self._call(driver, node, "set_config_parameter", parameter, raw):
                 return False
-            self._written[(node.node_id, parameter)] = raw
+            self._written[(node.node_id, parameter)] = (node, raw, before)
         return True
 
     async def _write_effect(self, driver, node, parameter, word) -> bool:
@@ -842,11 +919,16 @@ class LightController:
         # One write at a time per node: bursts make Z-Wave JS fail them
         async with locks.setdefault(node.node_id, asyncio.Lock()):
             try:
-                await self.hass.services.async_call(
-                    ZWAVE_DOMAIN, service,
-                    {"device_id": device_id, "parameter": parameter, "value": raw},
-                    blocking=True,
-                )
+                async with asyncio.timeout(WRITE_TIMEOUT):
+                    await self.hass.services.async_call(
+                        ZWAVE_DOMAIN, service,
+                        {"device_id": device_id, "parameter": parameter, "value": raw},
+                        blocking=True,
+                    )
+                return True
+            except TimeoutError:
+                # Sent, and waiting in Z-Wave JS for the device
+                LOGGER.debug("Node %s parameter %s is waiting for the device", node.node_id, parameter)
                 return True
             except Exception as err:  # SetValueFailed, dead node, bad value, ...
                 LOGGER.warning("Node %s parameter %s not set: %s", node.node_id, parameter, err)
@@ -912,12 +994,14 @@ class LightMirror:
                 node.on("value added", changed),
                 node.on("dead", self._schedule),
                 node.on("alive", self._schedule),
+                node.on("sleep", self._schedule),
+                node.on("wake up", self._schedule),
             ]
         if is_dead(node):
             self._emit(False, [])
             return
         leds = read_lights(node, spec, self._effect_since)
-        self._emit(True, leds)
+        self._emit(True, leds, read_flash(node, spec) if "flash" in spec else None)
         self._watch_expiry(node, spec)
 
     @callback
@@ -940,8 +1024,10 @@ class LightMirror:
         if remaining:
             self._expiry = async_call_later(self.hass, min(remaining) + 0.1, self.refresh)
 
-    def _emit(self, available, leds):
+    def _emit(self, available, leds, flash=None):
         message = {"config_id": self.config_id, "available": available, "leds": leds}
+        if flash:
+            message["flash"] = flash
         if message != self._last:
             self._last = message
             self._send(message)

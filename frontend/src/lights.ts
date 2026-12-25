@@ -2,6 +2,7 @@
 // what the real ones are showing is drawn over a device picture.
 import { css, svg, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
+import { keyed } from "lit/directives/keyed.js";
 import type { Blueprint, HomeAssistant } from "./types";
 import { wsType } from "./helpers";
 import { hasSource, stateList, type Source } from "./targets";
@@ -25,11 +26,40 @@ export interface BlueprintLed {
   effect?: number;
 }
 
+// One small light that only blinks when a button is pressed
+export interface BlueprintFlash {
+  x: number;
+  y: number;
+  r: number;
+  buttons: { button: number; color: number }[];
+}
+
 export interface BlueprintLights {
   colors: string[];
   levels: number[];
-  leds: BlueprintLed[];
+  leds?: BlueprintLed[];
+  flash?: BlueprintFlash;
 }
+
+// Chosen settings; anything left out is never written
+export interface FlashSettings {
+  colors?: Record<string, string>;
+  brightness?: number;
+}
+
+// What the device last reported
+export interface FlashState {
+  asleep: boolean;
+  colors: Record<string, string>;
+  brightness: number | null;
+}
+
+// The same screen colors the backend mirrors with.
+export const SCREEN: Record<string, string> = {
+  white: "#fff4cc", red: "#ff0000", orange: "#ff8000", yellow: "#ffd500",
+  green: "#00d000", cyan: "#00d0ff", blue: "#0048ff", purple: "#8000ff",
+  magenta: "#ff00cc", pink: "#ff5c99",
+};
 
 export interface Look {
   off?: boolean;
@@ -59,6 +89,7 @@ export interface LedSettings extends Source {
 }
 
 export interface SwitchLights {
+  flash?: FlashSettings;
   night?: (Look & { entity?: string | null }) | null;
   leds?: Record<string, LedSettings>;
 }
@@ -75,6 +106,7 @@ export interface LightsMessage {
   config_id: string;
   available: boolean;
   leds: LightState[];
+  flash?: FlashState;
 }
 
 export function subscribeLights(
@@ -103,7 +135,32 @@ export function finishedLights(lights: SwitchLights): SwitchLights {
     // A button light with nothing left to follow is not controlled.
     if (led.alerts || led.on || led.off || hasSource(copy)) leds[key] = copy;
   }
-  return { ...lights, leds };
+  return lights.leds ? { ...lights, leds } : { ...lights };
+}
+
+/**
+ * The press light of a device: where it is (dark: it is normally off), and one
+ * blink when `color` is given.
+ */
+export function flashShapes(
+  flash: BlueprintFlash,
+  blink?: { color: string; brightness: number; count: number }
+) {
+  return svg`
+    <circle class="led-spot" cx=${flash.x} cy=${flash.y} r=${flash.r}></circle>
+    ${
+      blink
+        ? keyed(
+            blink.count,
+            svg`<circle class="led-blink" cx=${flash.x} cy=${flash.y} r=${flash.r * 1.5}
+              style=${styleMap({
+                fill: blink.color,
+                "--glow": blink.color,
+                "--peak": String(opacity(blink.brightness)),
+              })}></circle>`
+          )
+        : nothing
+    }`;
 }
 
 const WHITE = "#fff4cc";
@@ -225,6 +282,27 @@ export const lightStyles = css`
   }
   .light .chase {
     animation: light-chase 1.4s linear infinite;
+  }
+  /* Where the press light is: a dark lens, not a lit one. */
+  .led-spot {
+    fill: #2b2e33;
+    stroke: #8a8a8a;
+    stroke-width: 2;
+    pointer-events: none;
+  }
+  .led-blink {
+    pointer-events: none;
+    filter: drop-shadow(0 0 6px var(--glow));
+    animation: led-blink 1.2s ease-out forwards;
+  }
+  @keyframes led-blink {
+    0%,
+    55% {
+      opacity: var(--peak);
+    }
+    100% {
+      opacity: 0;
+    }
   }
   @keyframes light-pulse {
     50% {

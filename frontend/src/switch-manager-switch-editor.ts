@@ -1,8 +1,10 @@
 import "./switch-manager-button-icons";
 import { buttonLabel } from "./mapping";
 import "./switch-manager-lights";
-import { lightShapes, lightStyles, subscribeLights, finishedLights } from "./lights";
-import type { LightState, SwitchLights } from "./lights";
+import {
+  SCREEN, flashShapes, lightShapes, lightStyles, subscribeLights, finishedLights,
+} from "./lights";
+import type { FlashSettings, FlashState, LightState, SwitchLights } from "./lights";
 import { LitElement, html, css, nothing, render, svg as svgPart } from "lit";
 import { customElement, property, state, query } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -88,6 +90,11 @@ export class SwitchManagerSwitchEditor extends LitElement {
   @state() private _lightStates: LightState[] = [];
   private _lightsUnsubscribe?: () => void;
   private _lightsRequest = 0;
+  @state() private _flashState?: FlashState;
+  @state() private _blink?: { color: string; brightness: number; count: number };
+  @state() private _savedFlash?: FlashSettings;
+  private _blinks = 0;
+  private _blinkTimer?: number;
   // Which view the editor state belongs to ("edit:<id>" / "new:<blueprint>").
   private _loadedKey = "";
 
@@ -256,6 +263,13 @@ export class SwitchManagerSwitchEditor extends LitElement {
                         .lights=${this.config.lights}
                         .buttonIndex=${this.button_index}
                         .identifiers=${identifiersOf(this.config)}
+                        .reported=${this._flashState}
+                        .saved=${this._savedFlash}
+                        @preview-flash=${(e: CustomEvent<{ button: number }>) =>
+                          this._blinkButton(
+                            e.detail.button,
+                            this.config?.lights?.flash?.colors?.[e.detail.button]
+                          )}
                         @lights-changed=${this._lightsChanged}
                       ></switch-manager-lights>`
                     : nothing}
@@ -488,6 +502,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
       this._block_save = true;
       return;
     }
+    this._savedFlash = structuredClone(config.lights?.flash);
     this._setBlueprint(config.blueprint);
     this._updateSequence();
     this._monitor();
@@ -499,6 +514,19 @@ export class SwitchManagerSwitchEditor extends LitElement {
     this._lightsUnsubscribe?.();
     this._lightsUnsubscribe = undefined;
     this._lightStates = [];
+    this._flashState = undefined;
+    this._blink = undefined;
+    window.clearTimeout(this._blinkTimer);
+  }
+
+  // The device blinks on a press; so does the picture, in the reported color.
+  private _blinkButton(button: number, color?: string) {
+    const name = color || this._flashState?.colors[String(button)];
+    const brightness = this._flashState?.brightness ?? 100;
+    if (!this.blueprint?.lights?.flash || !name || !brightness) return;
+    this._blink = { color: SCREEN[name], brightness, count: ++this._blinks };
+    window.clearTimeout(this._blinkTimer);
+    this._blinkTimer = window.setTimeout(() => (this._blink = undefined), 1300);
   }
 
   // The saved switch's first device: a new one has nothing to show yet.
@@ -512,6 +540,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
         (message) => {
           if (request !== this._lightsRequest) return;
           this._lightStates = message.available ? message.leds : [];
+          this._flashState = message.available ? message.flash : undefined;
         },
         this.config.id
       );
@@ -533,10 +562,21 @@ export class SwitchManagerSwitchEditor extends LitElement {
       svg.insertBefore(layer, svg.querySelector(".button"));
     }
     render(svgPart`${lightShapes(this.blueprint, this._lightStates)}`, layer);
+    const flash = this.blueprint.lights?.flash;
+    if (flash) {
+      // The press light sits on top of the button it is on.
+      let spot = svg.querySelector<SVGGElement>("g.press-light");
+      if (!spot) {
+        spot = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        spot.setAttribute("class", "press-light");
+        svg.append(spot);
+      }
+      render(svgPart`${flashShapes(flash, this._blink)}`, spot);
+    }
     const lit = new Set(
       this._lightStates
         .filter((s) => s.lit)
-        .map((s) => this.blueprint!.lights?.leds[s.led]?.button)
+        .map((s) => this.blueprint!.lights?.leds?.[s.led]?.button)
     );
     svg.querySelectorAll(".button").forEach((el) => {
       el.toggleAttribute("lit", lit.has(Number(el.getAttribute("index"))));
@@ -590,6 +630,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
           ) {
             this.button_actions.flash(msg.action);
           }
+          this._blinkButton(msg.button);
           if (this.blueprint?.buttons?.length === 1) {
             showToast(this, "Button Pressed");
             return;
@@ -753,6 +794,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
           navigate(navigateTo(`edit/${res.config_id}`), true);
           this._monitor();
         }
+        this._savedFlash = structuredClone(this.config?.lights?.flash);
         // The identifier, and so the device to mirror, may have changed.
         this._watchLights();
         showToast(this, "Switch Saved");

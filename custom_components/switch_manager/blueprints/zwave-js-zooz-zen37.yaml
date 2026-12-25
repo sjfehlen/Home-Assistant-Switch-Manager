@@ -150,3 +150,18 @@ buttons:
         conditions:
           - key: value
             value: KeyReleased
+# One small light at the top left that blinks on a press. It cannot stay lit.
+lights:
+  models: [ZEN37, ZEN37 800LR]
+  colors: [white, purple, orange, cyan, red, green, blue]
+  levels: [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0]
+  flash:
+    x: 64
+    y: 62
+    r: 15
+    brightness: 6
+    buttons:
+      - {button: 0, color: 2}
+      - {button: 1, color: 3}
+      - {button: 2, color: 4}
+      - {button: 3, color: 5}

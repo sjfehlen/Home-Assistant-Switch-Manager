@@ -235,7 +235,7 @@ export class SwitchManagerChangeDevice extends LitElement {
           </p>`
         : nothing}
       ${target.id !== config.blueprint.id &&
-      Object.keys(config.lights?.leds ?? {}).length
+      Object.keys(config.lights?.leds ?? config.lights?.flash ?? {}).length
         ? html`<p class="warn summary">
             Light settings are not carried over to a different kind of device.
           </p>`

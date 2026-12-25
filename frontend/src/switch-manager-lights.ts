@@ -2,7 +2,10 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { Blueprint, HomeAssistant } from "./types";
-import type { Alert, LedSettings, Look, SwitchLights } from "./lights";
+import {
+  SCREEN, type Alert, type FlashSettings, type FlashState, type LedSettings,
+  type Look, type SwitchLights,
+} from "./lights";
 import { buttonLabel } from "./mapping";
 import { wsType } from "./helpers";
 import {
@@ -25,13 +28,6 @@ const EFFECTS: [number, string][] = [
   [18, "Fast siren"], [19, "Slow siren"],
 ];
 
-// The same screen colors the backend mirrors with.
-const DOTS: Record<string, string> = {
-  white: "#fff4cc", red: "#ff0000", orange: "#ff8000", yellow: "#ffd500",
-  green: "#00d000", cyan: "#00d0ff", blue: "#0048ff", purple: "#8000ff",
-  magenta: "#ff00cc", pink: "#ff5c99",
-};
-
 // One state is stored as it is, several as a list.
 const single = (states: string[]) => (states.length === 1 ? states[0] : states);
 
@@ -43,6 +39,9 @@ export class SwitchManagerLights extends LitElement {
   @property({ type: Number }) buttonIndex = 0;
   // The switch's devices: their own entities do not count as part of a room.
   @property({ attribute: false }) identifiers: string[] = [];
+  // For a press light: what the device reports, and what was last saved.
+  @property({ attribute: false }) reported?: FlashState;
+  @property({ attribute: false }) saved?: FlashSettings;
   @state() private _labels: Record<string, string> = {};
   @state() private _watched: Record<string, string[]> = {};
   private _asked = new Set<string>();
@@ -70,13 +69,134 @@ export class SwitchManagerLights extends LitElement {
   }
 
   render() {
-    const leds = this._spec.leds;
+    if (this._spec.flash) return this._renderFlash();
+    const leds = this._spec.leds ?? [];
     const index = leds.findIndex((l) => l.button === this.buttonIndex);
     const bar = leds.findIndex((l) => l.button === undefined);
     return html`
       ${index > -1 ? this._renderIndicator(index) : nothing}
       ${bar > -1 ? this._renderBar(bar) : nothing}
       ${this._renderNight()}
+    `;
+  }
+
+  // One light that only blinks on a press: a color per button, one brightness.
+  private _renderFlash() {
+    const flash = this._spec.flash!;
+    const button = this.buttonIndex;
+    const key = String(button);
+    if (!flash.buttons.some((b) => b.button === button)) return nothing;
+    const draft = this.lights?.flash ?? {};
+    const color = draft.colors?.[key] ?? "";
+    const brightness = draft.brightness;
+    const set = (patch: FlashSettings) => {
+      const next: FlashSettings = { ...draft, ...patch };
+      if (next.colors && !Object.keys(next.colors).length) delete next.colors;
+      if (next.brightness === undefined) delete next.brightness;
+      const lights: SwitchLights = { ...this.lights, flash: next };
+      if (!Object.keys(next).length) delete lights.flash;
+      this._emit(lights);
+    };
+    const colors = (value: string) => {
+      const next = { ...draft.colors };
+      if (value) next[key] = value;
+      else delete next[key];
+      set({ colors: next });
+    };
+    const percent = (level: number) => (level ? `${level}%` : "Off");
+    const shown = color || this.reported?.colors[key];
+    return html`
+      <details class="flash">
+        <summary>
+          <span>Press light</span>
+          <em>${color ? capital(color) : "Not changed"}</em>
+        </summary>
+        <div class="body">
+          <p class="hint">
+            This remote has one small light at its top left. It blinks when a
+            button is pressed; it cannot stay on or follow anything.
+          </p>
+          <div class="swatches">
+            ${flash.buttons.map((b) => {
+              const name =
+                draft.colors?.[String(b.button)] ??
+                this.reported?.colors[String(b.button)];
+              return html`<span class="swatch ${b.button === button ? "current" : ""}">
+                <i style="border-color: ${name ? SCREEN[name] : "transparent"}"></i>
+                ${buttonLabel(this.blueprint, b.button)}: ${name ? capital(name) : "unknown"}
+              </span>`;
+            })}
+          </div>
+          <div class="row">
+            ${this._select(
+              `${buttonLabel(this.blueprint, button)} blink color`,
+              color,
+              [["", "Leave as is"], ...this._colors()],
+              colors
+            )}
+            ${this._select(
+              "Brightness (whole remote)",
+              brightness ?? "",
+              [
+                ["", "Leave as is"],
+                ...this._spec.levels.map((l): [number, string] => [l, percent(l)]),
+              ],
+              (v) => set({ brightness: v === "" ? undefined : Number(v) })
+            )}
+          </div>
+          <button
+            class="add"
+            ?disabled=${!shown}
+            @click=${() =>
+              this.dispatchEvent(new CustomEvent("preview-flash", { detail: { button } }))}
+          >
+            Show blink on picture
+          </button>
+          ${this._renderFlashStatus(key, percent)}
+        </div>
+      </details>
+    `;
+  }
+
+  // Chosen against reported, without claiming anything that is not known.
+  private _renderFlashStatus(key: string, percent: (level: number) => string) {
+    const reported = this.reported;
+    if (!reported) {
+      return html`<p class="hint status">
+        Nothing is known from the remote yet: save the switch with its identifier,
+        and check it is in Z-Wave JS.
+      </p>`;
+    }
+    const name = reported.colors[key];
+    const draft = this.lights?.flash ?? {};
+    const saved = this.saved ?? {};
+    const unsaved =
+      draft.colors?.[key] !== saved.colors?.[key] ||
+      draft.brightness !== saved.brightness;
+    const waiting = [
+      ...Object.entries(saved.colors ?? {})
+        .filter(([b, c]) => reported.colors[b] !== c)
+        .map(
+          ([b, c]) => `${buttonLabel(this.blueprint, Number(b))} ${capital(c)}`
+        ),
+      ...(saved.brightness !== undefined &&
+      reported.brightness !== saved.brightness
+        ? [`brightness ${percent(saved.brightness)}`]
+        : []),
+    ];
+    return html`
+      <p class="hint status">
+        Remote reports: ${name ? capital(name) : "unknown color"}, brightness
+        ${reported.brightness === null ? "unknown" : percent(reported.brightness)}.
+      </p>
+      ${unsaved ? html`<p class="hint unsaved">Save to apply your change.</p>` : nothing}
+      ${waiting.length
+        ? html`<p class="hint pending">
+            Waiting for the remote: ${waiting.join(", ")}. A change applies when
+            the remote next wakes (on its own schedule, or when you wake it as
+            its manual describes).
+          </p>`
+        : nothing}
     `;
   }
 
@@ -191,7 +311,7 @@ export class SwitchManagerLights extends LitElement {
     const led = this._led(index);
     const alerts = led.alerts ?? [];
     const set = [led.on, led.off].some(Boolean) || alerts.length;
-    const name = this._spec.leds[index].name ?? "LED bar";
+    const name = this._spec.leds![index].name ?? "LED bar";
     return html`
       <details class="bar">
         <summary>
@@ -207,7 +327,7 @@ export class SwitchManagerLights extends LitElement {
             this._setLed(index, { on: value }), true)}
           ${this._row("Dimmer off", led.off, "Leave as is", (value) =>
             this._setLed(index, { off: value }), true)}
-          ${this._spec.leds[index].effect === undefined
+          ${this._spec.leds![index].effect === undefined
             ? nothing
             : html`
                 <h4>Notifications</h4>
@@ -250,7 +370,7 @@ export class SwitchManagerLights extends LitElement {
     return html`
       <div class="alert">
         <div class="head">
-          <span class="dot" style="background: ${DOTS[color] ?? color}"></span>
+          <span class="dot" style="background: ${SCREEN[color] ?? color}"></span>
           <strong>
             ${hasSource(alert)
               ? states.length
@@ -605,7 +725,7 @@ export class SwitchManagerLights extends LitElement {
       if (value === undefined || (Array.isArray(value) && !value.length)) delete led[key];
     }
     // Without its entity an indicator has nothing to follow.
-    const indicator = this._spec.leds[index].button !== undefined;
+    const indicator = this._spec.leds![index].button !== undefined;
     const leds = { ...this.lights?.leds };
     if (!Object.keys(led).length || (indicator && !hasSource(led as Source))) {
       delete leds[index];
@@ -720,6 +840,36 @@ export class SwitchManagerLights extends LitElement {
     }
     .add {
       margin-top: 8px;
+    }
+    .add[disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch.current {
+      font-weight: 600;
+    }
+    /* A hollow ring: a sample of the color, not a light that is on. */
+    .swatch i {
+      width: 9px;
+      height: 9px;
+      border: 4px solid;
+      border-radius: 50%;
+      background: #2b2e33;
+    }
+    .hint.pending {
+      color: var(--warning-color, #ffa600);
     }
     .block.extra {
       border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));

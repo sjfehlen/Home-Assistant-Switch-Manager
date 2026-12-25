@@ -93,7 +93,7 @@ export class SwitchManagerIndex extends LitElement {
   private async _watchLights() {
     this._unwatchLights();
     const any = this._data.some(
-      (i) => i.switch.valid_blueprint && i.switch.blueprint.lights
+      (i) => i.switch.valid_blueprint && i.switch.blueprint.lights?.leds?.length
     );
     if (!any || !this.isConnected) return;
     const request = this._lightsRequest;
@@ -111,7 +111,8 @@ export class SwitchManagerIndex extends LitElement {
   private _thumbLights(item: SwitchListItem) {
     const message = this._lights[item.switch_id];
     const size = this._sizes[item.blueprint_id];
-    if (!message?.available || !size || !item.switch.valid_blueprint) return nothing;
+    if (!message?.available || !message.leds.length || !size || !item.switch.valid_blueprint)
+      return nothing;
     return html`<svg class="thumb-lights" viewBox="0 0 ${size[0]} ${size[1]}">
       ${svg`${lightShapes(item.switch.blueprint, message.leds, { height: size[1] })}`}
     </svg>`;
