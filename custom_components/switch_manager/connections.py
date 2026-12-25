@@ -12,7 +12,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.script import Script
 
 from .schema import SWITCH_MANAGER_CONFIG_SCHEMA
-from .lights import LightMirror, clean_lights, RECHECK
+from .lights import LightMirror, clean_lights, watched, device_entities, find_node, device_id_of, TARGET_SCHEMA, KINDS, RECHECK
 from homeassistant.helpers.event import async_track_time_interval
 from .helpers import _get_blueprint, _get_switch_config, _remove_switch_config, _set_switch_config
 from .const import DOMAIN, CONF_BLUEPRINTS, CONF_MANAGED_SWITCHES, CONF_STORE
@@ -465,6 +465,50 @@ async def async_setup_connections( hass ):
         refresh()
 
     websocket_api.async_register_command(hass, websocket_subscribe_lights)
+
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({
+        vol.Required("type"): "switch_manager/lights/watched",
+        vol.Required("target"): TARGET_SCHEMA,
+        vol.Optional("kind", default="lights"): vol.In(list(KINDS)),
+        # The switch being edited, whose own entities do not count
+        vol.Optional("blueprint_id"): cv.string,
+        vol.Optional("identifiers", default=[]): [cv.string],
+    })
+    @callback
+    def websocket_watched(
+        hass: HomeAssistant,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Which entities a target stands for, for the editor to list."""
+        blueprint = hass.data[DOMAIN][CONF_BLUEPRINTS].get(msg.get('blueprint_id'))
+        spec = getattr(blueprint, 'lights', None)
+        own = set()
+        for identifier in msg['identifiers'] if spec else []:
+            node = find_node(hass, spec['models'], identifier)
+            if node and (device_id := device_id_of(hass, *node)):
+                own.add(device_id)
+        source = { 'target': msg['target'], 'kind': msg['kind'] }
+        connection.send_result(msg['id'], { 'entities': watched(hass, source, own) })
+
+    websocket_api.async_register_command(hass, websocket_watched)
+
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({
+        vol.Required("type"): "switch_manager/lights/device_entities",
+        vol.Required("device_id"): cv.string,
+    })
+    @callback
+    def websocket_device_entities(
+        hass: HomeAssistant,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """What a picked device offers to watch: its own things first."""
+        connection.send_result(msg['id'], { 'entities': device_entities(hass, msg['device_id']) })
+
+    websocket_api.async_register_command(hass, websocket_device_entities)
     websocket_api.async_register_command(hass, websocket_run_action)
     websocket_api.async_register_command(hass, websocket_configs)
     websocket_api.async_register_command(hass, websocket_blueprints)

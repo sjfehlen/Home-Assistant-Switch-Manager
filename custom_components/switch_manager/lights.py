@@ -15,7 +15,14 @@ from datetime import timedelta
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import (
+    area_registry as ar,
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+    label_registry as lr,
+)
 from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
@@ -33,16 +40,16 @@ RECHECK = timedelta(seconds=30)
 
 # name -> (screen color, hue parameter value used by 0-255 color wheels)
 COLORS = {
-    "white": ("#fff0c2", 255),
-    "red": ("#ff2d2d", 0),
-    "orange": ("#ff8c1a", 21),
-    "yellow": ("#ffd900", 42),
-    "green": ("#1fd655", 85),
-    "cyan": ("#00d5e8", 127),
-    "blue": ("#2979ff", 170),
-    "purple": ("#8e44ff", 191),
-    "magenta": ("#ee3fc8", 212),
-    "pink": ("#ff6fa5", 234),
+    "white": ("#fff4cc", 255),
+    "red": ("#ff0000", 0),
+    "orange": ("#ff8000", 21),
+    "yellow": ("#ffd500", 42),
+    "green": ("#00d000", 85),
+    "cyan": ("#00d0ff", 127),
+    "blue": ("#0048ff", 170),
+    "purple": ("#8000ff", 191),
+    "magenta": ("#ff00cc", 212),
+    "pink": ("#ff5c99", 234),
 }
 EFFECTS = {
     1: "solid", 2: "fast blink", 3: "slow blink", 4: "pulse", 5: "chase",
@@ -57,6 +64,28 @@ INDEFINITE = 255
 UNAVAILABLE_STATES = {"unavailable", "unknown"}
 OFF_STATES = {"off", "closed", "locked", "idle", "paused", "standby", "not_home", "false", "0"}
 NIGHT_STATES = {"on", "below_horizon", "night", "true"}
+
+# What an area, floor, device or label is narrowed to: (domain, device classes),
+# with None for any device class. Entities picked by name are not filtered.
+KINDS = {
+    "lights": [("light", None)],
+    "switches": [("switch", None), ("input_boolean", None)],
+    "doors": [("binary_sensor", {"door", "garage_door"}), ("cover", {"door", "garage", "gate"})],
+    "windows": [("binary_sensor", {"window"}), ("cover", {"window"})],
+    "motion": [("binary_sensor", {"motion", "occupancy", "presence"})],
+    "locks": [("lock", None)],
+    "covers": [("cover", {"awning", "blind", "curtain", "damper", "shade", "shutter", None})],
+    "fans": [("fan", None)],
+    "media": [("media_player", None)],
+}
+TARGET_KEYS = ("entity_id", "device_id", "area_id", "floor_id", "label_id")
+REGISTRY_EVENTS = (
+    er.EVENT_ENTITY_REGISTRY_UPDATED,
+    dr.EVENT_DEVICE_REGISTRY_UPDATED,
+    ar.EVENT_AREA_REGISTRY_UPDATED,
+    fr.EVENT_FLOOR_REGISTRY_UPDATED,
+    lr.EVENT_LABEL_REGISTRY_UPDATED,
+)
 
 DEFAULTS = {
     "on": {"color": "white", "brightness": 100},
@@ -121,15 +150,53 @@ _LOOK = vol.Schema({
     vol.Optional("color"): _COLOR,
     vol.Optional("brightness"): vol.All(int, vol.Range(min=0, max=100)),
 })
-_ALERT = vol.Schema({
-    vol.Required("entity"): cv.string,
-    vol.Optional("state", default="on"): cv.string,
+TARGET_SCHEMA = vol.Schema(
+    {vol.Optional(key): vol.All(cv.ensure_list, [cv.string]) for key in TARGET_KEYS}
+)
+
+
+def _states(value):
+    """One state or several; kept in the shape it was written in."""
+    if isinstance(value, str):
+        return value
+    return vol.All([cv.string], vol.Length(min=1))(value)
+
+
+def state_list(value) -> list:
+    return [s.strip().lower() for s in cv.ensure_list(value)]
+
+
+# A further state of a button light with its own look
+_ROW = vol.Schema({
+    vol.Required("state"): _states,
+    vol.Optional("off"): bool,
+    vol.Optional("color"): _COLOR,
+    vol.Optional("brightness"): vol.All(int, vol.Range(min=0, max=100)),
+})
+
+
+def _has_source(value: dict) -> dict:
+    if not value.get("entity") and not any((value.get("target") or {}).values()):
+        raise vol.Invalid("nothing to watch: an entity or a target is needed")
+    return value
+
+
+_ALERT = vol.All(vol.Schema({
+    vol.Optional("entity"): cv.string,
+    vol.Optional("target"): TARGET_SCHEMA,
+    vol.Optional("kind"): vol.In(list(KINDS)),
+    vol.Optional("state", default="on"): _states,
     vol.Optional("color", default="red"): _COLOR,
     vol.Optional("brightness", default=100): vol.All(int, vol.Range(min=1, max=100)),
     vol.Optional("effect", default=1): vol.In(list(EFFECTS)),
-})
+}), _has_source)
 _LED = vol.Schema({
     vol.Optional("entity"): vol.Any(None, cv.string),
+    vol.Optional("target"): TARGET_SCHEMA,
+    vol.Optional("kind"): vol.In(list(KINDS)),
+    # The states that show the "on" look; anything not off when left out
+    vol.Optional("active"): _states,
+    vol.Optional("rows"): [_ROW],
     vol.Optional("on"): _LOOK,
     vol.Optional("off"): _LOOK,
     vol.Optional("unavailable"): _LOOK,
@@ -147,6 +214,78 @@ SWITCH_LIGHTS_SCHEMA = vol.Schema({
 })
 
 
+def has_source(value: dict) -> bool:
+    return bool(value.get("entity") or any((value.get("target") or {}).values()))
+
+
+# ---------------------------------------------------------------- watching
+
+def _selected(hass: HomeAssistant, target: dict):
+    """The target expanded by Home Assistant's own rules for actions."""
+    try:
+        from homeassistant.helpers import target as helpers
+    except ImportError:  # Home Assistant before the target helpers moved
+        from homeassistant.core import ServiceCall
+        from homeassistant.helpers.service import async_extract_referenced_entity_ids
+
+        return async_extract_referenced_entity_ids(
+            hass, ServiceCall(hass, DOMAIN, "target", target), False
+        )
+    selection = getattr(helpers, "TargetSelection", None) or helpers.TargetSelectorData
+    return helpers.async_extract_referenced_entity_ids(hass, selection(target), False)
+
+
+def _is_kind(hass: HomeAssistant, entity_id: str, kind: str) -> bool:
+    domain = entity_id.split(".", 1)[0]
+    state = hass.states.get(entity_id)
+    device_class = state.attributes.get("device_class") if state else None
+    if device_class is None:
+        entry = er.async_get(hass).async_get(entity_id)
+        if entry:
+            device_class = entry.device_class or entry.original_device_class
+    return any(
+        domain == wanted and (classes is None or device_class in classes)
+        for wanted, classes in KINDS[kind]
+    )
+
+
+def watched(hass: HomeAssistant, source: dict, own_devices=()) -> list:
+    """The entities a light or a notification looks at.
+
+    Entities picked by name are used as they are. From an area, floor, device
+    or label only the chosen kind counts, and never the switch's own entities
+    unless the switch itself was picked as a device.
+    """
+    target = source.get("target")
+    if not target:
+        return [source["entity"]] if source.get("entity") else []
+    selected = _selected(hass, target)
+    kind = source.get("kind", "lights")
+    mine = set(own_devices) - set(target.get("device_id", []))
+    registry = er.async_get(hass)
+    found = set(selected.referenced)
+    for entity_id in selected.indirectly_referenced:
+        entry = registry.async_get(entity_id)
+        # Also for labels, which Home Assistant does not filter this way
+        if entry and (entry.disabled_by or entry.hidden_by or entry.entity_category
+                      or entry.device_id in mine):
+            continue
+        if _is_kind(hass, entity_id, kind):
+            found.add(entity_id)
+    return sorted(found)
+
+
+def device_entities(hass: HomeAssistant, device_id: str) -> list:
+    entries = er.async_entries_for_device(er.async_get(hass), device_id)
+    shown = [e for e in entries if not e.hidden_by and not e.disabled_by]
+    return [e.entity_id for e in sorted(shown, key=lambda e: (e.entity_category is not None, e.entity_id))]
+
+
+def expands(source: dict) -> bool:
+    target = source.get("target") or {}
+    return any(target.get(key) for key in TARGET_KEYS if key != "entity_id")
+
+
 def clean_lights(lights, blueprint) -> dict:
     """What of `lights` applies to this blueprint. Raises vol.Invalid."""
     spec = getattr(blueprint, "lights", None)
@@ -160,7 +299,7 @@ def clean_lights(lights, blueprint) -> dict:
         if is_bar(spec["leds"][int(key)]):
             kept = {k: v for k, v in led.items() if k in ("on", "off", "alerts") and v}
         else:
-            kept = {k: v for k, v in led.items() if k != "alerts" and v} if led.get("entity") else {}
+            kept = {k: v for k, v in led.items() if k != "alerts" and v} if has_source(led) else {}
         if kept:
             leds[key] = kept
     if not leds:
@@ -192,10 +331,16 @@ def find_node(hass: HomeAssistant, models: list, identifier):
 
 
 def device_id_of(hass: HomeAssistant, driver, node) -> str | None:
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(ZWAVE_DOMAIN, f"{driver.controller.home_id}-{node.node_id}")}
-    )
-    return device.id if device else None
+    registry = dr.async_get(hass)
+    identifier = (ZWAVE_DOMAIN, f"{driver.controller.home_id}-{node.node_id}")
+    # Home Assistant before lookups were per config entry
+    if not hasattr(registry, "async_get_device_by_identifier"):
+        device = registry.async_get_device(identifiers={identifier})
+        return device.id if device else None
+    for entry in hass.config_entries.async_entries(ZWAVE_DOMAIN):
+        if device := registry.async_get_device_by_identifier(identifier, entry.entry_id):
+            return device.id
+    return None
 
 
 def is_dead(node) -> bool:
@@ -248,7 +393,7 @@ def hue_value(color) -> int:
 def hue_hex(raw: int) -> str:
     if raw >= 255:
         return COLORS["white"][0]
-    r, g, b = colorsys.hsv_to_rgb(raw / 254, 0.9, 1)
+    r, g, b = colorsys.hsv_to_rgb(raw / 254, 1, 1)
     return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
 
 
@@ -344,14 +489,56 @@ def night_override(hass: HomeAssistant, lights: dict) -> dict | None:
     return night if state and state.state.lower() in NIGHT_STATES else None
 
 
-def indicator_look(hass, led: dict, night: dict | None) -> dict:
-    """{'off': True} or {'color', 'brightness'} for a light that follows an entity."""
-    key = category(hass, led["entity"])
-    look = led.get(key) or DEFAULTS[key]
+def combined_category(hass: HomeAssistant, entity_ids: list) -> str:
+    """On if any is on, unavailable only if all are (or there is nothing)."""
+    found = {category(hass, entity_id) for entity_id in entity_ids}
+    if "on" in found:
+        return "on"
+    return "off" if "off" in found else "unavailable"
+
+
+def any_in_state(hass: HomeAssistant, source: dict, entity_ids: list, wanted) -> bool:
+    wanted = state_list(wanted)
+    for entity_id in entity_ids:
+        state = hass.states.get(entity_id)
+        if state is None:
+            continue
+        if state.state.lower() in wanted:
+            return True
+        # For a target, on / off also mean open / closed, unlocked / locked...
+        if source.get("target") and category(hass, entity_id) in {"on", "off"} & set(wanted):
+            return True
+    return False
+
+
+def alert_matches(hass: HomeAssistant, alert: dict, own_devices=()) -> bool:
+    return any_in_state(hass, alert, watched(hass, alert, own_devices), alert["state"])
+
+
+def indicator_look(hass, led: dict, night: dict | None, own_devices=()) -> dict:
+    """{'off': True} or {'color', 'brightness'} for a light that follows something.
+
+    The first that applies wins: the chosen "on" states, each further state in
+    order, then unavailable (all of them are), then off.
+    """
+    entity_ids = watched(hass, led, own_devices)
+    active, rows = led.get("active"), led.get("rows", [])
+    look, key = None, None
+    if active and any_in_state(hass, led, entity_ids, active):
+        key = "on"
+    else:
+        look = next((r for r in rows if any_in_state(hass, led, entity_ids, r["state"])), None)
+    if look is None and key is None:
+        key = combined_category(hass, entity_ids)
+        # With states chosen for "on", other states are just not on
+        if active and key == "on":
+            key = "off"
+    if look is None:
+        look = led.get(key) or DEFAULTS[key]
     if look.get("off"):
         return {"off": True}
-    default = DEFAULTS[key] if not DEFAULTS[key].get("off") else DEFAULTS["on"]
-    look = {**default, **look}
+    default = DEFAULTS["on"] if key is None or DEFAULTS[key].get("off") else DEFAULTS[key]
+    look = {**default, **{k: look[k] for k in ("color", "brightness") if k in look}}
     if night:
         if night.get("off"):
             return {"off": True}
@@ -384,6 +571,7 @@ class LightController:
         self._unsubscribe = []
         self._node_listeners = {}
         self._nodes = {}
+        self._untrack = None
         # (node_id, led) -> what was last written successfully
         self._applied = {}
         # (node_id, parameter) -> value written but not yet reported back
@@ -403,35 +591,73 @@ class LightController:
             return {}
         return self.switch.lights or {}
 
+    def _sources(self) -> list:
+        """Every light and notification that watches something."""
+        found = []
+        for led in self.lights.get("leds", {}).values():
+            if has_source(led):
+                found.append(led)
+            found.extend(led.get("alerts", []))
+        return found
+
+    def _own_devices(self) -> set:
+        spec = self.spec or self.switch.alert_spec
+        found = set()
+        for identifier in self.switch.identifiers if spec else []:
+            node = find_node(self.hass, spec["models"], identifier)
+            if node and (device_id := device_id_of(self.hass, *node)):
+                found.add(device_id)
+        return found
+
     def entities(self) -> list:
         found = set()
         night = self.lights.get("night")
         if night:
             found.add(night["entity"])
-        for led in self.lights.get("leds", {}).values():
-            if led.get("entity"):
-                found.add(led["entity"])
-            found.update(a["entity"] for a in led.get("alerts", []))
+        own = self._own_devices()
+        for source in self._sources():
+            found.update(watched(self.hass, source, own))
         return sorted(found)
+
+    @callback
+    def _track(self, *_):
+        """(Re)follow the states of what is watched now."""
+        if self._stopped:
+            return
+        if self._untrack:
+            self._untrack()
+            self._untrack = None
+        entities = self.entities()
+        if entities:
+            self._untrack = async_track_state_change_event(self.hass, entities, self._trigger)
+
+    @callback
+    def _retrack(self, *_):
+        self._track()
+        self._trigger()
 
     @callback
     def start(self):
         if not self.lights and not self.switch.alerting:
             return
-        entities = self.entities()
-        if entities:
-            self._unsubscribe.append(
-                async_track_state_change_event(self.hass, entities, self._trigger)
+        self._track()
+        if any(expands(source) for source in self._sources()):
+            # Rooms and labels change: look again who is in them
+            self._unsubscribe.extend(
+                self.hass.bus.async_listen(event, self._retrack) for event in REGISTRY_EVENTS
             )
         if self.lights:
             self._unsubscribe.append(async_track_time_interval(self.hass, self._trigger, RECHECK))
-        self._unsubscribe.append(async_at_started(self.hass, self._trigger))
+        self._unsubscribe.append(async_at_started(self.hass, self._retrack))
 
     @callback
     def stop(self):
         self._stopped = True
         for unsubscribe in [*self._unsubscribe, *self._node_listeners.values()]:
             unsubscribe()
+        if self._untrack:
+            self._untrack()
+            self._untrack = None
         self._unsubscribe = []
         self._node_listeners = {}
         if self._task:
@@ -489,6 +715,7 @@ class LightController:
         leds = lights.get("leds", {})
         night = night_override(self.hass, lights)
         identifiers = [str(i).strip() for i in self.switch.identifiers]
+        own = self._own_devices()
 
         # Alerts we raised on devices or lights that are no longer configured
         for (identifier, index), word in list(self.switch.alerting.items()):
@@ -508,12 +735,12 @@ class LightController:
                 index = int(key)
                 light = spec["leds"][index]
                 if is_bar(light):
-                    await self._apply_bar(driver, node, identifier, index, light, led, night)
+                    await self._apply_bar(driver, node, identifier, index, light, led, night, own)
                 else:
-                    await self._apply_indicator(driver, node, index, light, led, night, spec["modes"])
+                    await self._apply_indicator(driver, node, index, light, led, night, spec["modes"], own)
 
-    async def _apply_indicator(self, driver, node, index, light, led, night, modes):
-        look = indicator_look(self.hass, led, night)
+    async def _apply_indicator(self, driver, node, index, light, led, night, modes, own):
+        look = indicator_look(self.hass, led, night, own)
         key = (node.node_id, index)
         if self._applied.get(key) == look:
             return
@@ -535,7 +762,7 @@ class LightController:
         if await self._write_all(driver, node, writes):
             self._applied[key] = look
 
-    async def _apply_bar(self, driver, node, identifier, index, light, led, night):
+    async def _apply_bar(self, driver, node, identifier, index, light, led, night, own):
         sides = {side: bar_look(led[side], night) for side in ("on", "off") if side in led}
         key = (node.node_id, index)
         if sides and self._applied.get(key) != sides:
@@ -550,14 +777,13 @@ class LightController:
             if await self._write_all(driver, node, writes):
                 self._applied[key] = sides
         if "effect" in light and led.get("alerts"):
-            await self._apply_alert(driver, node, identifier, index, light, led["alerts"])
+            await self._apply_alert(driver, node, identifier, index, light, led["alerts"], own)
 
-    async def _apply_alert(self, driver, node, identifier, index, light, alerts):
+    async def _apply_alert(self, driver, node, identifier, index, light, alerts, own):
         words = [effect_word(a["effect"], hue_value(a["color"]), a["brightness"]) for a in alerts]
         wanted = None
         for alert, word in zip(alerts, words):
-            state = self.hass.states.get(alert["entity"])
-            if state and state.state.lower() == alert["state"].strip().lower():
+            if alert_matches(self.hass, alert, own):
                 wanted = word
                 break
         key = (identifier, index)

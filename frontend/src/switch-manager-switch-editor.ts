@@ -26,6 +26,7 @@ import {
   showToast,
   showDialog,
   assetUrl,
+  identifiersOf,
 } from "./helpers";
 
 import "./switch-manager-button-actions";
@@ -254,6 +255,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
                         .blueprint=${this.blueprint}
                         .lights=${this.config.lights}
                         .buttonIndex=${this.button_index}
+                        .identifiers=${identifiersOf(this.config)}
                         @lights-changed=${this._lightsChanged}
                       ></switch-manager-lights>`
                     : nothing}
@@ -543,6 +545,27 @@ export class SwitchManagerSwitchEditor extends LitElement {
 
   protected updated() {
     this._drawLights();
+    this._drawSelection();
+  }
+
+  // Two copies of the selected shape on top of everything else.
+  private _drawSelection() {
+    const svg = this.shadowRoot?.querySelector<SVGSVGElement>("#switch-svg");
+    if (!svg) return;
+    svg.querySelector("g.selection")?.remove();
+    const selected = svg.querySelector(".button[selected]");
+    if (!selected) return;
+    const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    group.setAttribute("class", "selection");
+    for (const name of ["ring-dark", "ring-light"]) {
+      const ring = selected.cloneNode(false) as SVGElement;
+      for (const attribute of ["index", "selected", "empty", "lit", "pressed"]) {
+        ring.removeAttribute(attribute);
+      }
+      ring.setAttribute("class", name);
+      group.append(ring);
+    }
+    svg.append(group);
   }
 
   private _lightsChanged(e: CustomEvent<{ lights: SwitchLights }>) {
@@ -671,6 +694,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
       });
     }
     this._drawLights();
+    this._drawSelection();
   }
 
   private _buttonTotalSequence(button: { actions: { sequence: unknown[] }[] }) {
@@ -1056,10 +1080,12 @@ export class SwitchManagerSwitchEditor extends LitElement {
     pageStyles,
     lightStyles,
     css`
+      /* Black and white only: any color here could be read as a light. */
       @keyframes pressed {
         to {
-          fill: #3ff17975;
-          stroke: #00e903;
+          stroke: #000;
+          stroke-width: 9;
+          filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff);
         }
       }
       .toolbar {
@@ -1158,28 +1184,45 @@ export class SwitchManagerSwitchEditor extends LitElement {
       }
       #switch-image svg .button {
         fill: #00000000;
-        stroke: #00adff3d;
-        stroke-width: 3;
+        stroke: #80808066;
+        stroke-width: 2;
+        vector-effect: non-scaling-stroke;
         cursor: pointer;
       }
       #switch-image svg .button[empty] {
         fill: #cfcfcf66;
       }
+      /* A lit button shows the light's own color and nothing on top of it. */
+      #switch-image svg .button[lit],
       #switch-image svg .button[selected] {
-        fill: #6bd3ff75;
-        stroke: #0082e9;
-      }
-      /* A lit button shows the light's own color; the outline marks selection. */
-      #switch-image svg .button[lit] {
         fill: #00000000;
       }
-      #switch-image svg .button[lit][selected] {
-        stroke-width: 5;
+      @media (hover: hover) {
+        #switch-image svg .button:not([selected]):hover {
+          stroke: #000;
+          stroke-dasharray: 3 3;
+          filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+        }
       }
       #switch-image svg .button[pressed] {
         animation: 0.4s pressed;
         animation-iteration-count: 2;
         animation-direction: alternate;
+      }
+      /* Selection: black and white dashes, seen on any device and any light. */
+      #switch-image svg .selection * {
+        fill: none;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+      #switch-image svg .selection .ring-dark {
+        stroke: #000;
+        stroke-width: 6;
+      }
+      #switch-image svg .selection .ring-light {
+        stroke: #fff;
+        stroke-width: 3;
+        stroke-dasharray: 7 5;
       }
       #sequence-container {
         padding: 8px 16px 16px;

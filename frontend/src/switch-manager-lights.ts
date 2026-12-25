@@ -1,9 +1,15 @@
 // Settings for the lights of the selected button, the LED bar and night time.
 import { LitElement, html, css, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import type { Blueprint, HomeAssistant } from "./types";
 import type { Alert, LedSettings, Look, SwitchLights } from "./lights";
 import { buttonLabel } from "./mapping";
+import { wsType } from "./helpers";
+import {
+  KINDS, capital, carryStates, chooseEntity, describe, entityName, expands, fromPicker,
+  hasSource, onOffWords, pickerValue, signature, stateList, stateName, stateOptions,
+  stateText, type Source,
+} from "./targets";
 
 const STATES = [
   { key: "on", title: "When on", fallback: { color: "white", brightness: 100 } as Look },
@@ -19,7 +25,15 @@ const EFFECTS: [number, string][] = [
   [18, "Fast siren"], [19, "Slow siren"],
 ];
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+// The same screen colors the backend mirrors with.
+const DOTS: Record<string, string> = {
+  white: "#fff4cc", red: "#ff0000", orange: "#ff8000", yellow: "#ffd500",
+  green: "#00d000", cyan: "#00d0ff", blue: "#0048ff", purple: "#8000ff",
+  magenta: "#ff00cc", pink: "#ff5c99",
+};
+
+// One state is stored as it is, several as a list.
+const single = (states: string[]) => (states.length === 1 ? states[0] : states);
 
 @customElement("switch-manager-lights")
 export class SwitchManagerLights extends LitElement {
@@ -27,6 +41,29 @@ export class SwitchManagerLights extends LitElement {
   @property({ attribute: false }) blueprint!: Blueprint;
   @property({ attribute: false }) lights?: SwitchLights;
   @property({ type: Number }) buttonIndex = 0;
+  // The switch's devices: their own entities do not count as part of a room.
+  @property({ attribute: false }) identifiers: string[] = [];
+  @state() private _labels: Record<string, string> = {};
+  @state() private _watched: Record<string, string[]> = {};
+  private _asked = new Set<string>();
+  @state() private _devices: Record<string, string[]> = {};
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._asked.clear();
+    this.updateComplete.then(() => this._loadLabels());
+  }
+
+  private async _loadLabels() {
+    try {
+      const labels = await this.hass.callWS<{ label_id: string; name: string }[]>({
+        type: "config/label_registry/list",
+      });
+      this._labels = Object.fromEntries(labels.map((l) => [l.label_id, l.name]));
+    } catch {
+      // Labels then read as their ids.
+    }
+  }
 
   private get _spec() {
     return this.blueprint.lights!;
@@ -49,26 +86,101 @@ export class SwitchManagerLights extends LitElement {
 
   private _renderIndicator(index: number) {
     const led = this._led(index);
+    const followed = hasSource(led);
+    const [on, off] = onOffWords(this.hass, led);
+    const active = stateList(led.active);
+    const rows = led.rows ?? [];
+    const words = (states: string[]) =>
+      states.map((s) => stateText(this.hass, led, s)).join(" or ");
+    const titles = {
+      on: `When ${active.length ? words(active) : on.toLowerCase()}`,
+      off: active.length || rows.length ? "Otherwise" : `When ${off.toLowerCase()}`,
+      unavailable: "Unavailable",
+    };
+    // States chosen for one kind of thing mean nothing for another.
+    const follow = (source: Source) =>
+      this._setLed(index, {
+        ...source,
+        ...(hasSource(led) && signature(led) !== signature({ ...led, ...source })
+          ? { active: undefined, rows: undefined }
+          : {}),
+      });
+    const row = (key: (typeof STATES)[number]["key"]) => {
+      const s = STATES.find((x) => x.key === key)!;
+      return this._row(titles[key], led[key] ?? s.fallback, "Light off", (value) =>
+        this._setLed(index, { [key]: value })
+      );
+    };
     return html`
       <details class="indicator">
         <summary>
           <span>${buttonLabel(this.blueprint, this.buttonIndex)} light</span>
-          <em>${led.entity ? `Follows ${this._name(led.entity)}` : "Not controlled"}</em>
+          <em>${followed
+            ? `Follows ${describe(this.hass, led, this._labels)}`
+            : "Not controlled"}</em>
         </summary>
         <div class="body">
-          ${this._entity("Follow entity", led.entity, (entity) =>
-            this._setLed(index, { entity })
-          )}
-          ${led.entity
-            ? STATES.map((s) => {
-                const look = led[s.key] ?? s.fallback;
-                return this._row(s.title, look, "Light off", (value) =>
-                  this._setLed(index, { [s.key]: value })
-                );
-              })
+          ${this._source("Follow", led, "lights", follow)}
+          ${led.target
+            ? html`<p class="hint">
+                A state counts if any of them is in it. Unavailable only if all
+                of them are.
+              </p>`
+            : nothing}
+          ${followed
+            ? html`
+                <div class="block">
+                  ${this._states("Which states count as on", led, active, (list) =>
+                    this._setLed(index, { active: list.length ? list : undefined })
+                  )}
+                  ${active.length
+                    ? nothing
+                    : html`<p class="hint">
+                        Left empty, anything that is not off, closed or locked.
+                      </p>`}
+                  ${row("on")}
+                </div>
+                ${rows.map((extra, i) => {
+                  const states = stateList(extra.state);
+                  const change = (patch: Partial<typeof extra>) =>
+                    this._setLed(index, {
+                      rows: rows.map((r, n) => (n === i ? { ...r, ...patch } : r)),
+                    });
+                  return html`<div class="block extra">
+                    <div class="head">
+                      <strong>${states.length ? `When ${words(states)}` : "Choose a state"}</strong>
+                      <button
+                        class="remove"
+                        aria-label="Remove state ${i + 1}"
+                        @click=${() => this._setLed(index, { rows: rows.filter((_, n) => n !== i) })}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    ${this._states("State", led, states, (list) => change({ state: list }))}
+                    ${this._row(`State ${i + 1}`, extra, "Light off", (value) =>
+                      this._setLed(index, {
+                        rows: rows.map((r, n) =>
+                          n === i ? { state: r.state, ...value } : r
+                        ),
+                      })
+                    )}
+                  </div>`;
+                })}
+                <button
+                  class="add"
+                  @click=${() =>
+                    this._setLed(index, {
+                      rows: [...rows, { state: [], color: "red", brightness: 100 }],
+                    })}
+                >
+                  Add another state
+                </button>
+                ${row("off")} ${row("unavailable")}
+              `
             : html`<p class="hint">
-                Pick an entity to have this light show its state. Without one the
-                light is left alone.
+                Pick an entity, a room, a floor, a device or a label to have this
+                light show its state. Without one the light is left alone.
               </p>`}
         </div>
       </details>
@@ -86,7 +198,7 @@ export class SwitchManagerLights extends LitElement {
           <span>${name}</span>
           <em>${set
             ? alerts.length
-              ? `${alerts.length} alert${alerts.length > 1 ? "s" : ""}`
+              ? `${alerts.length} notification${alerts.length > 1 ? "s" : ""}`
               : "Custom colors"
             : "Not controlled"}</em>
         </summary>
@@ -98,10 +210,13 @@ export class SwitchManagerLights extends LitElement {
           ${this._spec.leds[index].effect === undefined
             ? nothing
             : html`
-                <h4>Alerts</h4>
+                <h4>Notifications</h4>
                 <p class="hint">
-                  While an entity is in the given state the whole bar shows the
-                  alert. The first match wins.
+                  Change the whole bar's color while something is true, for
+                  example red while a door is open.
+                  ${alerts.length > 1
+                    ? "If several are true, the one highest in this list shows."
+                    : ""}
                 </p>
                 ${alerts.map((alert, i) => this._renderAlert(index, alerts, alert, i))}
                 <button
@@ -110,11 +225,11 @@ export class SwitchManagerLights extends LitElement {
                     this._setLed(index, {
                       alerts: [
                         ...alerts,
-                        { entity: "", state: "on", color: "red", brightness: 100, effect: 1 },
+                        { state: "on", color: "red", brightness: 100, effect: 1 },
                       ],
                     })}
                 >
-                  Add alert
+                  Add notification
                 </button>
               `}
         </div>
@@ -127,37 +242,48 @@ export class SwitchManagerLights extends LitElement {
       this._setLed(index, {
         alerts: alerts.map((a, n) => (n === i ? { ...a, ...patch } : a)),
       });
+    const states = stateList(alert.state ?? "on");
+    const stateWords = states.map((s) => stateText(this.hass, alert, s)).join(" or ");
+    const effect = alert.effect ?? 1;
+    const color = String(alert.color ?? "red");
+    const effectName = EFFECTS.find(([value]) => value === effect)?.[1] ?? "Solid";
     return html`
       <div class="alert">
-        ${this._entity(`Alert ${i + 1} entity`, alert.entity, (entity) =>
-          change({ entity: entity ?? "" })
-        )}
-        <div class="row">
-          <label class="grow">
-            <span>is</span>
-            <input
-              type="text"
-              .value=${alert.state ?? "on"}
-              @change=${(e: Event) =>
-                change({ state: (e.target as HTMLInputElement).value.trim() || "on" })}
-            />
-          </label>
-          ${this._select("Color", alert.color ?? "red", this._colors(), (v) =>
-            change({ color: v })
-          )}
-          ${this._select("Effect", alert.effect ?? 1, EFFECTS, (v) =>
-            change({ effect: Number(v) })
-          )}
-          ${this._select("Brightness", alert.brightness ?? 100, this._levels(100, false), (v) =>
-            change({ brightness: Number(v) })
-          )}
+        <div class="head">
+          <span class="dot" style="background: ${DOTS[color] ?? color}"></span>
+          <strong>
+            ${hasSource(alert)
+              ? states.length
+                ? `${capital(color)}, ${effectName.toLowerCase()}, while ${describe(
+                    this.hass,
+                    alert,
+                    this._labels
+                  )} is ${stateWords}`
+                : "Choose a state"
+              : "New notification: choose what to watch"}
+          </strong>
           <button
             class="remove"
-            aria-label="Remove alert ${i + 1}"
+            aria-label="Remove notification ${i + 1}"
             @click=${() => this._setLed(index, { alerts: alerts.filter((_, n) => n !== i) })}
           >
             ✕
           </button>
+        </div>
+        ${this._source("When this", alert, "doors", (source) =>
+          // A state that means nothing for the new choice is replaced.
+          change({
+            ...source,
+            state: single(carryStates(alert, { ...alert, ...source }, states)),
+          })
+        )}
+        ${this._states("Is", alert, states, (list) => change({ state: single(list) }))}
+        <div class="row">
+          ${this._select("Bar color", color, this._colors(), (v) => change({ color: v }))}
+          ${this._select("Effect", effect, EFFECTS, (v) => change({ effect: Number(v) }))}
+          ${this._select("Brightness", alert.brightness ?? 100, this._levels(100, false), (v) =>
+            change({ brightness: Number(v) })
+          )}
         </div>
       </div>
     `;
@@ -176,7 +302,9 @@ export class SwitchManagerLights extends LitElement {
       <details class="night">
         <summary>
           <span>Night</span>
-          <em>${night.entity ? `When ${this._name(night.entity)} is on` : "Not set"}</em>
+          <em>${night.entity
+            ? `When ${entityName(this.hass, night.entity)} is on`
+            : "Not set"}</em>
         </summary>
         <div class="body">
           ${this._entity("Night entity", night.entity, (entity) =>
@@ -184,7 +312,7 @@ export class SwitchManagerLights extends LitElement {
           )}
           <p class="hint">
             For the whole switch, while this entity is on (or a sun is below the
-            horizon). Alerts are not dimmed.
+            horizon). Notifications are not dimmed.
           </p>
           ${night.entity
             ? html`<div class="row">
@@ -300,9 +428,174 @@ export class SwitchManagerLights extends LitElement {
     ></ha-selector>`;
   }
 
-  private _name(entity: string): string {
-    const states = (this.hass as any).states;
-    return states?.[entity]?.attributes?.friendly_name ?? entity;
+  // Home Assistant's own state picker where one entity is watched, so the
+  // choices are its real states; otherwise the states that suit the kind.
+  private _states(
+    label: string,
+    source: Source,
+    value: string[],
+    change: (states: string[]) => void
+  ) {
+    if (!hasSource(source)) return nothing;
+    if (source.entity && !source.target) {
+      return html`<ha-selector
+        class="states"
+        .hass=${this.hass}
+        .selector=${{ state: { entity_id: source.entity, multiple: true } }}
+        .required=${false}
+        .label=${label}
+        .value=${value}
+        @value-changed=${(e: CustomEvent) => {
+          e.stopPropagation();
+          const next = stateList(e.detail.value).filter(Boolean);
+          if (next.join() !== value.join()) change(next);
+        }}
+      ></ha-selector>`;
+    }
+    const options = stateOptions(this.hass, source);
+    for (const v of value) {
+      if (!options.some(([o]) => o === v)) options.push([v, stateText(this.hass, source, v)]);
+    }
+    return html`<div class="states">
+      <span class="label">${label}</span>
+      <div class="chips" role="group" aria-label=${label}>
+        ${options.map(
+          ([v, text]) => html`<button
+            class="chip"
+            aria-pressed=${value.includes(v) ? "true" : "false"}
+            @click=${() =>
+              change(value.includes(v) ? value.filter((x) => x !== v) : [...value, v])}
+          >
+            ${text}
+          </button>`
+        )}
+        <input
+          type="text"
+          aria-label="Other state"
+          placeholder="Other state…"
+          @change=${(e: Event) => {
+            const input = e.target as HTMLInputElement;
+            const next = input.value.trim();
+            input.value = "";
+            if (next && !value.includes(next)) change([...value, next]);
+          }}
+        />
+      </div>
+    </div>`;
+  }
+
+  // A picked device: the user says which of its entities is meant.
+  private _renderDevice(
+    source: Source,
+    device: string,
+    kind: string,
+    change: (source: Source) => void
+  ) {
+    const found = this._devices[device];
+    if (!found) {
+      if (!this._asked.has(device)) {
+        this._asked.add(device);
+        this.hass
+          .callWS<{ entities: string[] }>({
+            type: wsType("lights/device_entities"),
+            device_id: device,
+          })
+          .then(
+            (res) => (this._devices = { ...this._devices, [device]: res.entities }),
+            () => this._asked.delete(device)
+          );
+      }
+      return nothing;
+    }
+    const ha = this.hass as any;
+    const name = ha.devices?.[device]?.name_by_user ?? ha.devices?.[device]?.name ?? "this device";
+    const choose = (entity: string) => change(chooseEntity(source, device, entity, kind));
+    // Only one thing it could mean.
+    if (found.length === 1) queueMicrotask(() => choose(found[0]));
+    return html`<div class="device-choice">
+      <p class="hint">
+        ${found.length
+          ? `Which part of ${name} should be watched?`
+          : `${name} has nothing that can be watched.`}
+      </p>
+      ${found.map((entity) => {
+        const stateObj = ha.states?.[entity];
+        return html`<button class="choice" @click=${() => choose(entity)}>
+          <span>${entityName(this.hass, entity)}</span>
+          <em>${stateObj ? stateName(this.hass, entity, stateObj.state) : entity.split(".")[0]}</em>
+        </button>`;
+      })}
+    </div>`;
+  }
+
+  // Home Assistant's own target picker, with a choice of kind where it needs one.
+  private _source(
+    label: string,
+    source: Source,
+    kind: string,
+    change: (source: Source) => void
+  ) {
+    const current = source.kind ?? kind;
+    const value = pickerValue(source);
+    return html`
+      <div class="source">
+        <span class="label">${label}</span>
+        <ha-selector
+          .hass=${this.hass}
+          .selector=${{ target: {} }}
+          .required=${false}
+          .value=${value}
+          @value-changed=${(e: CustomEvent) => {
+            e.stopPropagation();
+            const next = fromPicker(e.detail.value, current);
+            const same =
+              JSON.stringify(pickerValue(next)) === JSON.stringify(value);
+            if (!same) change(next);
+          }}
+        ></ha-selector>
+      </div>
+      ${(source.target?.device_id ?? []).map((device) =>
+        this._renderDevice(source, device, current, change)
+      )}
+      ${expands(source)
+        ? html`<div class="row">
+              ${this._select(
+                "Which things there",
+                current,
+                Object.entries(KINDS).map(([key, k]): [string, string] => [key, k[0]]),
+                (v) => change({ ...fromPicker(value, v) })
+              )}
+            </div>
+            ${this._renderWatched(source, current)}`
+        : nothing}
+    `;
+  }
+
+  // What the choice comes to right now, worked out by the backend.
+  private _renderWatched(source: Source, kind: string) {
+    const request = {
+      type: wsType("lights/watched"),
+      target: source.target,
+      kind,
+      blueprint_id: this.blueprint.id,
+      identifiers: this.identifiers,
+    };
+    const key = JSON.stringify(request);
+    if (!this._asked.has(key)) {
+      this._asked.add(key);
+      this.hass.callWS<{ entities: string[] }>(request).then(
+        (res) => (this._watched = { ...this._watched, [key]: res.entities }),
+        () => this._asked.delete(key)
+      );
+    }
+    const found = this._watched[key];
+    if (!found) return nothing;
+    const names = found.slice(0, 4).map((e) => entityName(this.hass, e)).join(", ");
+    return html`<p class="hint watched">
+      ${found.length
+        ? `Watching ${found.length}: ${names}${found.length > 4 ? "…" : ""}`
+        : "Nothing of this kind there, so it reads as unavailable."}
+    </p>`;
   }
 
   private _setLed(index: number, patch: Partial<Record<keyof LedSettings, unknown>>) {
@@ -314,8 +607,9 @@ export class SwitchManagerLights extends LitElement {
     // Without its entity an indicator has nothing to follow.
     const indicator = this._spec.leds[index].button !== undefined;
     const leds = { ...this.lights?.leds };
-    if (!Object.keys(led).length || (indicator && !led.entity)) delete leds[index];
-    else leds[index] = led as LedSettings;
+    if (!Object.keys(led).length || (indicator && !hasSource(led as Source))) {
+      delete leds[index];
+    } else leds[index] = led as LedSettings;
     this._emit({ ...this.lights, leds });
   }
 
@@ -372,6 +666,12 @@ export class SwitchManagerLights extends LitElement {
     ha-selector {
       display: block;
     }
+    .source .label {
+      display: block;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--secondary-text-color);
+    }
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -384,7 +684,7 @@ export class SwitchManagerLights extends LitElement {
       align-items: center;
     }
     .title {
-      flex: 0 0 92px;
+      flex: 0 0 104px;
       font-size: 14px;
     }
     .grow {
@@ -421,10 +721,75 @@ export class SwitchManagerLights extends LitElement {
     .add {
       margin-top: 8px;
     }
-    .alert {
-      border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
-      padding-top: 8px;
+    .block.extra {
+      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+      border-radius: 10px;
+      padding: 8px 10px 10px;
+      margin-top: 10px;
+    }
+    .states {
+      display: block;
       margin-top: 8px;
+    }
+    .states .label {
+      display: block;
+      font-size: 12px;
+      color: var(--secondary-text-color);
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .chip {
+      color: var(--primary-text-color);
+      border-radius: 20px;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--primary-color);
+      border-color: var(--primary-color);
+      color: var(--text-primary-color, #fff);
+    }
+    .chips input {
+      flex: 1 1 130px;
+      width: auto;
+    }
+    .choice {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      margin-top: 6px;
+      text-align: left;
+    }
+    .choice em {
+      font-style: normal;
+      color: var(--secondary-text-color);
+    }
+    .alert {
+      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+      border-radius: 10px;
+      padding: 8px 10px 10px;
+      margin-top: 10px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .head strong {
+      flex: 1;
+      min-width: 0;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    .dot {
+      flex: 0 0 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(127, 127, 127, 0.6);
     }
     h4 {
       margin: 16px 0 0;

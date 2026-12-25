@@ -56,15 +56,17 @@ Select a button in the editor and pick an icon to see at a glance what it does. 
 
 #### Lights (Zooz ZEN32 and Inovelli VZW31-SN on Z-Wave JS)
 
-<p><img src="images/panel-lights.png" width="40%" alt="Editor with a ZEN32 whose button lights are shown in color, and one button's light settings open (demo data)" /></p>
+<p><img src="images/panel-lights.png" width="40%" alt="Editor with a ZEN32 whose button lights are shown in color, the selected button outlined in black and white (demo data)" /></p>
 
 **What the picture shows.** The button lights and the LED bar are drawn in the color and brightness the device itself reports, and follow it live, including changes made by automations or at the wall. This needs no settings. Effects are imitated with a simple animation. A timed LED bar effect is only shown if the panel was open when it started.
 
 **Setting them.** Open the section under the picture, then **Save**:
 
-* **A ZEN32 button light** can follow an entity. Picking the entity is enough: white when on, off when off, dim red when unavailable. Each of the three can be changed. Buttons without an entity are never written to.
-* **The VZW31-SN LED bar** can have its own color and brightness for dimmer on and off, plus alerts: while an entity is in a given state the whole bar shows a color and effect. The first matching alert wins, and it is cleared when none match. An effect set by something else is left alone.
-* **Night** is one entity per switch. While it is on (for a sun, below the horizon) the followed lights and the bar turn off, or use the color and brightness you choose. Alerts are not dimmed.
+* **A ZEN32 button light** can follow something. Picking it is enough: white when on, off when off, dim red when unavailable. Each can be changed. Buttons with nothing to follow are never written to.
+* **The VZW31-SN LED bar** can have its own color and brightness for dimmer on and off, plus notifications: while something is in a given state the whole bar shows a color and effect. The first matching notification wins, and it is cleared when none match. An effect set by something else is left alone.
+* **What to follow** uses Home Assistant's target picker: entities, devices, rooms, floors or labels, several at once. A room, floor or label asks which kind of thing you mean (lights, doors, locks, ...) and lists what that comes to; hidden, config and diagnostic entities are skipped, and the switch's own dimmer only counts if you pick it yourself. A device asks which of its entities to watch.
+* **States.** You choose which states count, such as Unlocked and Jammed for a lock, Playing for a media player or a sensor's value. A button light can have further states with their own color; everything else gets the "otherwise" look. With several things, one of them being in the state is enough, and they count as unavailable only when all are.
+* **Night** is one entity per switch. While it is on (for a sun, below the horizon) the followed lights and the bar turn off, or use the color and brightness you choose. Notifications are not dimmed.
 
 With several identifiers on a switch all of them are written and the first is shown. Parameters are only written when something changes, one at a time. Removing a light's settings leaves it as it was last set, and if something else also drives the same light, the last write wins.
 

@@ -4,6 +4,7 @@ import { css, svg, nothing } from "lit";
 import { styleMap } from "lit/directives/style-map.js";
 import type { Blueprint, HomeAssistant } from "./types";
 import { wsType } from "./helpers";
+import { hasSource, stateList, type Source } from "./targets";
 
 export interface BarParams {
   color: number;
@@ -36,16 +37,21 @@ export interface Look {
   brightness?: number;
 }
 
-export interface Alert {
-  entity: string;
-  state?: string;
+// A further state of a button light with its own look
+export interface Row extends Look {
+  state: string | string[];
+}
+
+export interface Alert extends Source {
+  state?: string | string[];
   color?: string | number;
   brightness?: number;
   effect?: number;
 }
 
-export interface LedSettings {
-  entity?: string | null;
+export interface LedSettings extends Source {
+  active?: string | string[];
+  rows?: Row[];
   on?: Look;
   off?: Look;
   unavailable?: Look;
@@ -86,11 +92,34 @@ export function subscribeLights(
 export function finishedLights(lights: SwitchLights): SwitchLights {
   const leds: Record<string, LedSettings> = {};
   for (const [key, led] of Object.entries(lights.leds ?? {})) {
-    const copy = { ...led };
-    if (copy.alerts) copy.alerts = copy.alerts.filter((a) => a.entity);
-    leds[key] = copy;
+    const copy = withoutDevices(led);
+    if (copy.active && !stateList(copy.active).length) delete copy.active;
+    if (copy.rows) copy.rows = copy.rows.filter((r) => stateList(r.state).length);
+    if (copy.alerts) {
+      copy.alerts = copy.alerts
+        .map(withoutDevices)
+        .filter((a) => hasSource(a) && (a.state === undefined || stateList(a.state).length));
+    }
+    // A button light with nothing left to follow is not controlled.
+    if (led.alerts || led.on || led.off || hasSource(copy)) leds[key] = copy;
   }
   return { ...lights, leds };
+}
+
+const WHITE = "#fff4cc";
+
+// Nearly solid, so the color reads as itself on light and dark devices alike.
+// Dimmer lights let more of the picture through; the hue never changes.
+const opacity = (brightness: number) => 0.55 + 0.45 * Math.min(1, brightness / 100);
+
+// A device still waiting for one of its entities to be chosen is not saved.
+function withoutDevices<T extends Source>(source: T): T {
+  if (!source.target?.device_id) return { ...source };
+  const target = { ...source.target };
+  delete target.device_id;
+  const copy = { ...source, target };
+  if (!hasSource(copy)) delete (copy as Source).target;
+  return copy;
 }
 
 function animation(effect: string | null): string {
@@ -118,13 +147,13 @@ export function lightShapes(
     const bar = led.button === undefined;
     // An unlit bar still has to cover the lit one in the device picture.
     if (!state.lit && !bar) return nothing;
-    const color = state.color ?? "#fff0c2";
-    const white = color === "#fff0c2";
+    const color = state.color ?? WHITE;
+    const white = color === WHITE;
     const style = {
       fill: color,
       stroke: white ? "#d99a00" : color,
       "--glow": white ? "#ffc83d" : color,
-      opacity: String(0.35 + 0.4 * Math.min(1, state.brightness / 100)),
+      opacity: String(opacity(state.brightness)),
     };
     const moving = state.lit ? animation(state.effect) : "";
 
@@ -149,7 +178,6 @@ export function lightShapes(
                   rx="3"
                   style=${styleMap({
                     ...style,
-                    opacity: String(0.55 + 0.45 * Math.min(1, state.brightness / 100)),
                     "--travel": `${led.height! - piece}px`,
                     "animation-direction": /rise/.test(state.effect ?? "") ? "reverse" : "normal",
                   })}
