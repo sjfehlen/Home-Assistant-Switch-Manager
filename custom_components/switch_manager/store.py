@@ -16,6 +16,7 @@ class SwitchManagerManagedSwitchData:
     enabled = attr.ib(type=bool, default=True)
     blueprint = attr.ib(type=str, default=None)
     identifier = attr.ib(type=str, default=None)
+    extra_identifiers = attr.ib(type=list, factory=list)
     variables = attr.ib(type=dict, default=None)
     rotate = attr.ib(type=int, default=0)
     area = attr.ib(type=str, default=None)

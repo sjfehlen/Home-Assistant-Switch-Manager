@@ -102,6 +102,14 @@ The panel screenshots are rendered with demo data; the action rows in them are a
 
 Swapping a remote for another model? Choose **Change device** in the switch's menu (in the list or the editor), pick the new blueprint, and check where each configured action will go. Actions are matched by name and button; anything without a clear match waits for you to pick a destination or **Don't transfer**. Enter the new device's identifier (or press **Detect**) and save. Name, room, description, variables and the enabled state are kept, rotation is reset, and nothing changes until you save.
 
+#### Several devices, one switch
+
+To keep two remotes or wall switches in step, open the switch's **Identifier** dialog, choose **Add identifier** and press a button on the second device (**Detect** picks which row to fill). Every listed device runs the same actions. Variables, script mode and repeat-until-release belong to the switch, so two devices pressed together behave like one device pressed twice, and a repeating hold ends once every device holding it has released.
+
+#### Button icons
+
+Select a button in the editor and pick an icon to see at a glance what it does. It is drawn over the device picture (the image files are not changed) and saved with the switch. The list thumbnail shows it for one-button devices only.
+
 ## How to install
 
 ### Option 1: HACS (recommended)

@@ -1,3 +1,4 @@
+import functools
 import time
 import re
 import json
@@ -265,11 +266,17 @@ def action_from_zigbee2mqtt_state( message: ReceiveMessage ):
         return None
     return action
 
-async def create_event_listeners( hass: HomeAssistant, blueprint, mqtt_topic, _callback ):
+async def create_event_listeners( hass: HomeAssistant, blueprint, mqtt_topic, _callback, shared: dict | None = None ):
     action_topics = blueprint.is_mqtt and uses_zigbee2mqtt_action_topic( blueprint )
     # (topic, payload) -> (source, monotonic time) of the last press, to drop the
     # copy that arrives on the other topic within the duplicate window.
     recent_presses = {}
+    subscribed = None
+    if shared is not None:
+        # One switch with several identifiers: the duplicate filter and the list
+        # of subscribed topics span all of them
+        recent_presses = shared.setdefault( 'presses', recent_presses )
+        subscribed = shared.setdefault( 'topics', set() )
 
     def _dispatch( data, source ):
         if action_topics:
@@ -314,16 +321,21 @@ async def create_event_listeners( hass: HomeAssistant, blueprint, mqtt_topic, _c
             EVENT_STATE_CHANGED, _handleEntityEvent, event_filter=_is_event_entity_state_change
         ) )
     elif blueprint.is_mqtt:
+        topics = [ mqtt_topic ]
+        if action_topics and mqtt_topic.endswith( ZIGBEE2MQTT_ACTION_SUFFIX ):
+            # A switch listens on its '<device>/action' identifier; discovery
+            # subscribes to '<base>/#' and already receives the state topic.
+            topics.append( mqtt_topic[:-len(ZIGBEE2MQTT_ACTION_SUFFIX)] )
+        if blueprint.mqtt_sub_topics:
+            topics.append( f"{mqtt_topic}/#" )
         try:
-            listeners.append( await mqtt_subscribe(hass, mqtt_topic, _handleMQTT) )
-            if action_topics and mqtt_topic.endswith( ZIGBEE2MQTT_ACTION_SUFFIX ):
-                # A switch listens on its '<device>/action' identifier; discovery
-                # subscribes to '<base>/#' and already receives the state topic.
-                listeners.append( await mqtt_subscribe(
-                    hass, mqtt_topic[:-len(ZIGBEE2MQTT_ACTION_SUFFIX)], _handleMQTT
-                ) )
-            if blueprint.mqtt_sub_topics:
-                listeners.append( await mqtt_subscribe(hass, f"{mqtt_topic}/#", _handleMQTT) )
+            for topic in topics:
+                if subscribed is not None:
+                    # Two identifiers of one switch must not hear a message twice
+                    if topic in subscribed:
+                        continue
+                    subscribed.add( topic )
+                listeners.append( await mqtt_subscribe(hass, topic, _handleMQTT) )
         except HomeAssistantError:
             LOGGER.error(f"Unable to handle switch as MQTT is not loaded")
     else:
@@ -551,7 +563,8 @@ class ManagedSwitchConfigButtonAction:
         self.active = bool(self.sequence)
         self._loop_stop = asyncio.Event()
         self._loop_task: asyncio.Task = None
-        self._loop_deadline = 0.0
+        # Devices currently holding the button, each with its safety deadline
+        self._holders: dict = {}
         hass.async_create_task( self.init_script() )
 
     @property
@@ -559,24 +572,36 @@ class ManagedSwitchConfigButtonAction:
         """Loop until release is configured and the blueprint knows a release action."""
         return self.loop and self.blueprint.release_index is not None
 
-    def stop_loop( self ):
-        """End a running loop (release event, restart or teardown)."""
-        self._loop_stop.set()
+    def stop_loop( self, holder: str | None = None ):
+        """End a running loop.
 
-    async def _run_loop( self, data, context ):
-        self._loop_deadline = time.monotonic() + LOOP_MAX_SECONDS
+        A release event names its device: the loop goes on while another device of
+        the switch still holds the button. Without one (restart, teardown) it ends.
+        """
+        if holder is None:
+            self._holders.clear()
+        else:
+            self._holders.pop( holder, None )
+        if not self._holders:
+            self._loop_stop.set()
+
+    async def _run_loop( self, data, context, holder ):
+        self._holders[holder] = time.monotonic() + LOOP_MAX_SECONDS
+        self._loop_stop.clear()
         if self._loop_task and not self._loop_task.done():
             # Devices that keep sending "hold" while pressed just extend the safety
             # deadline instead of starting a second loop.
             return
-        self._loop_stop.clear()
         self._loop_task = asyncio.current_task()
         interval = max( self.loop_interval, 1 ) / 1000
         LOGGER.debug(f"Loop started for switch:{self.switch_id} button:{self.button_index} action:{self.index} interval:{interval}s")
         try:
-            while not self._loop_stop.is_set():
-                if time.monotonic() > self._loop_deadline:
+            while self._holders:
+                now = time.monotonic()
+                for expired in [ key for key, deadline in self._holders.items() if now > deadline ]:
+                    del self._holders[expired]
                     LOGGER.warning(f"switch:{self.switch_id} button:{self.button_index} action:{self.index} loop stopped after {LOOP_MAX_SECONDS}s without a release event")
+                if not self._holders:
                     break
                 await self.script.async_run( run_variables=data, context=context )
                 try:
@@ -584,6 +609,7 @@ class ManagedSwitchConfigButtonAction:
                 except asyncio.TimeoutError:
                     pass
         finally:
+            self._holders.clear()
             self._loop_task = None
             LOGGER.debug(f"Loop ended for switch:{self.switch_id} button:{self.button_index} action:{self.index}")
 
@@ -621,13 +647,13 @@ class ManagedSwitchConfigButtonAction:
             factor = 1
         return min(max(1, factor), MAX_SCALE)
 
-    async def run( self, data, context, factor: int = 1 ):
+    async def run( self, data, context, factor: int = 1, holder: str = '' ):
         if not self.script:
             LOGGER.debug(f'No sequence assigned for switch:{self.switch_id} button:{self.button_index} action:{self.index}')
             return
 
         if self.loops:
-            await self._run_loop( data, context )
+            await self._run_loop( data, context, holder )
             return
 
         if factor > 1 and self.blueprint.scale_field and sequence_has_fields( self.sequence, self.blueprint.scale_field ):
@@ -671,6 +697,8 @@ class ManagedSwitchConfigButton:
 
         self.switch_id = switch_id
         self.index = index
+        # Picture overlay chosen by the user, e.g. "mdi:ceiling-light"
+        self.icon: str | None = config.get('icon') or None
         self.actions: list[ManagedSwitchConfigButtonAction] = []
         self.blueprint: BlueprintButton = blueprint_button
 
@@ -700,18 +728,18 @@ class ManagedSwitchConfigButton:
             action.active = False
             action.script = None
 
-    def release( self, action_index: int ):
+    def release( self, action_index: int, holder: str | None = None ):
         """An event for `action_index` fired: end loops that this action releases."""
         for action in self.actions:
             if action.blueprint.release_index == action_index:
-                action.stop_loop()
+                action.stop_loop( holder )
 
     def _check_conditions( self, data ):
         return self.blueprint.check_conditions( data )
 
     # home assistant json
     def as_dict(self):
-        return {k: v for k, v in self.__dict__.items() if k in ['actions']}
+        return {k: v for k, v in self.__dict__.items() if k == 'actions' or (k == 'icon' and v)}
 
     # attr dict
     def asdict(self):
@@ -789,6 +817,28 @@ def transfer_buttons( buttons, blueprint, transfers ) -> list:
         layout[target[0]]['actions'][target[1]] = action
     return layout
 
+def clean_identifiers( primary, extras ) -> list:
+    """Additional identifiers without blanks, repeats or the primary one."""
+    seen = { str(primary or '').strip() }
+    cleaned = []
+    for extra in extras or []:
+        value = str(extra or '').strip()
+        if value and value not in seen:
+            seen.add( value )
+            cleaned.append( value )
+    return cleaned
+
+def identifiers_error( primary, extras ) -> str | None:
+    """Why these identifiers cannot be saved, if they cannot."""
+    if not extras:
+        return None
+    values = [ str(value or '').strip() for value in [ primary, *extras ] ]
+    if not all(values):
+        return 'Identifiers cannot be blank'
+    if len(set(values)) != len(values):
+        return 'The same identifier is listed twice'
+    return None
+
 class ManagedSwitchConfig:
 
     # Allow the switch to be created so it can be deleted or fixed via GUI
@@ -796,10 +846,14 @@ class ManagedSwitchConfig:
         """Initialize ManagedSwitch."""
         self._hass = hass
         self._event_listeners = []
+        # Bumped on every teardown so a start() still subscribing can tell
+        self._generation = 0
         self._error = None
         self.id = str( _id ) # Ensute id is a string for future proofing
         self.name = config.get('name')        
         self.identifier = config.get('identifier')
+        # Further devices that run the same actions
+        self.extra_identifiers: list = clean_identifiers( self.identifier, config.get('extra_identifiers') )
         self.blueprint: Blueprint
         self.valid_blueprint: bool
         self.is_mismatch: bool
@@ -817,6 +871,9 @@ class ManagedSwitchConfig:
     def update( self, config ):
         self.name = config.get('name')
         self.identifier = config.get('identifier')
+        # A sender that does not know about them leaves them as they are
+        extras = config['extra_identifiers'] if 'extra_identifiers' in config else self.extra_identifiers
+        self.extra_identifiers = clean_identifiers( self.identifier, extras )
         self.variables: dict = config.get('variables')
         self.rotate: int = config.get('rotate', 0)
         self.area: str | None = config.get('area') or None
@@ -824,12 +881,18 @@ class ManagedSwitchConfig:
         self.button_last_state = []
         self.buildButtons( config.get('buttons') )
         
-    async def change_blueprint( self, blueprint: Blueprint, identifier: str, buttons_config: list ):
+    @property
+    def identifiers( self ) -> list:
+        return [ self.identifier, *self.extra_identifiers ]
+
+    async def change_blueprint( self, blueprint: Blueprint, identifier: str, buttons_config: list, extra_identifiers: list | None = None ):
         """Move this switch to another device; name, room, variables etc. stay."""
         # Drop the old device's listeners and scripts before anything changes
         self.unload()
         self.setBlueprint( blueprint )
         self.identifier = identifier
+        # Never carried over: they belong to devices of the old kind
+        self.extra_identifiers = clean_identifiers( identifier, extra_identifiers )
         self.rotate = 0
         self.button_last_state = []
         self.buildButtons( buttons_config )
@@ -917,11 +980,13 @@ class ManagedSwitchConfig:
         if self._event_listeners or self._error or not self.enabled:
             return
 
-        def _processIncoming( data, context ):
+        def _processIncoming( data, context, holder = None ):
 
             data.update({'variables': self.variables, 'switch_id': self.id, 'button_last_state': self.button_last_state.copy(), 'timestamp': time.time() })
             if not self.enabled or not self._check_conditons( data ):
                 return
+            if holder is None:
+                holder = str(data.get(self.blueprint.identifier_key))
 
             button_index = -1
             for button in self.buttons:
@@ -934,9 +999,9 @@ class ManagedSwitchConfig:
                     if not action._check_conditions( data ):
                         continue
                     # A release event must end a running loop before its own sequence runs.
-                    button.release( action_index )
+                    button.release( action_index, holder )
                     self._hass.async_create_task(
-                        action.run( data={ "data": data }, context=context, factor=action.scale_factor( data ) )
+                        action.run( data={ "data": data }, context=context, factor=action.scale_factor( data ), holder=holder )
                     )
                     self.button_last_state[button_index] = {
                         "action": action_index,
@@ -945,7 +1010,25 @@ class ManagedSwitchConfig:
                     }
                     self.notify('action_triggered', { 'button': button_index, 'action': action_index, 'data': data })
 
-        self._event_listeners = await create_event_listeners( self._hass, self.blueprint, self.identifier, _processIncoming )
+        generation = self._generation
+        listeners = []
+        if self.blueprint.is_mqtt:
+            shared = {}
+            for identifier in self.identifiers:
+                listeners += await create_event_listeners(
+                    self._hass, self.blueprint, identifier,
+                    functools.partial( _processIncoming, holder=identifier ), shared=shared
+                )
+        else:
+            # One listener; _check_conditons picks out the switch's devices
+            listeners = await create_event_listeners( self._hass, self.blueprint, self.identifier, _processIncoming )
+
+        if generation != self._generation or self._event_listeners:
+            # Torn down or restarted while subscribing: these must not linger
+            for listener in listeners:
+                listener()
+            return
+        self._event_listeners = listeners
 
     def stop(self):
         # Restart-safe teardown: cancel in-flight runs but keep Script objects reusable
@@ -962,6 +1045,7 @@ class ManagedSwitchConfig:
         self.unload_scripts()
 
     def _remove_event_listeners( self ):
+        self._generation += 1
         if self._event_listeners:
             for listener in self._event_listeners:
                 listener()
@@ -990,7 +1074,7 @@ class ManagedSwitchConfig:
 
     def _check_conditons( self, data ) -> bool:
         if not self.blueprint.is_mqtt:
-            if str(data.get(self.blueprint.identifier_key)) != str(self.identifier):
+            if str(data.get(self.blueprint.identifier_key)) not in [ str(i) for i in self.identifiers ]:
                 return False
         
         self.notify('incoming', { 'data': data })
@@ -1006,6 +1090,7 @@ class ManagedSwitchConfig:
         res = self.__dict__.copy()
         res.pop('_hass')
         res.pop('_event_listeners')
+        res.pop('_generation')
         res.pop('listeners')
         return res
 

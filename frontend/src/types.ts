@@ -80,6 +80,7 @@ export interface SwitchConfigButtonAction {
 }
 
 export interface SwitchConfigButton {
+  icon?: string | null;
   actions: SwitchConfigButtonAction[];
 }
 
@@ -88,6 +89,7 @@ export interface SwitchConfig {
   name: string;
   enabled: boolean;
   identifier: string;
+  extra_identifiers?: string[];
   blueprint: Blueprint;
   valid_blueprint: boolean;
   is_mismatch: boolean;

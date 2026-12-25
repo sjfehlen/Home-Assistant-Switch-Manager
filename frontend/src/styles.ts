@@ -65,6 +65,22 @@ export const thumbStyles = css`
     justify-content: center;
     flex-shrink: 0;
   }
+  .thumb {
+    position: relative;
+  }
+  .thumb-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    padding: 3px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #1c1c1c;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+    --mdc-icon-size: 20px;
+  }
   .thumb img {
     width: 100%;
     height: 100%;

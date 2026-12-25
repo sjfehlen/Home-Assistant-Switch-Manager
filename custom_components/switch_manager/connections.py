@@ -13,7 +13,7 @@ from homeassistant.helpers.script import Script
 from .schema import SWITCH_MANAGER_CONFIG_SCHEMA
 from .helpers import _get_blueprint, _get_switch_config, _remove_switch_config, _set_switch_config
 from .const import DOMAIN, CONF_BLUEPRINTS, CONF_MANAGED_SWITCHES, CONF_STORE
-from .models import Blueprint, ManagedSwitchConfig, transfer_buttons, reconcile_buttons_with_blueprint, async_discover_zigbee2mqtt_instances
+from .models import Blueprint, ManagedSwitchConfig, transfer_buttons, identifiers_error, reconcile_buttons_with_blueprint, async_discover_zigbee2mqtt_instances
 
 async def async_setup_connections( hass ):
   
@@ -135,6 +135,11 @@ async def async_setup_connections( hass ):
         config: ManagedSwitchConfig
         store = hass.data[DOMAIN][CONF_STORE]
 
+        error = identifiers_error( msg['config']['identifier'], msg['config'].get('extra_identifiers') )
+        if error:
+            connection.send_error( msg['id'], 'invalid_identifier', error )
+            return
+
         if msg['config'].get('id'):
             config = _get_switch_config( hass, msg['config'].get('id') )
             # An editor left open from before a device change must not write the old
@@ -188,6 +193,9 @@ async def async_setup_connections( hass ):
         vol.Required("config_id"): cv.string,
         vol.Required("blueprint"): cv.string,
         vol.Required("identifier"): vol.All(cv.string, vol.Strip, vol.Length(min=1)),
+        vol.Optional("extra_identifiers", default=list): [cv.string],
+        # One per button of the new blueprint
+        vol.Optional("icons", default=list): [vol.Any(None, cv.string)],
         vol.Required("transfers"): [{
             vol.Required("from"): vol.All([cv.positive_int], vol.Length(min=2, max=2)),
             vol.Required("to"): vol.Any(None, vol.All([cv.positive_int], vol.Length(min=2, max=2))),
@@ -212,13 +220,21 @@ async def async_setup_connections( hass ):
             connection.send_error( msg['id'], 'blueprint_not_loaded', 'Blueprint is not loaded, check the logs' )
             return
 
+        error = identifiers_error( msg['identifier'], msg['extra_identifiers'] )
+        if error:
+            connection.send_error( msg['id'], 'invalid_identifier', error )
+            return
+
         try:
             buttons = transfer_buttons( config.buttons, blueprint, msg['transfers'] )
         except ValueError as err:
             connection.send_error( msg['id'], 'invalid_transfer', str(err) )
             return
+        for button, icon in zip( buttons, msg['icons'] ):
+            if icon:
+                button['icon'] = icon
 
-        await config.change_blueprint( blueprint, msg['identifier'], buttons )
+        await config.change_blueprint( blueprint, msg['identifier'], buttons, msg['extra_identifiers'] )
         ir.async_delete_issue(hass, DOMAIN, f"switch_{config.id}_mismatch")
         await store.set_managed_switch( config )
 
@@ -320,7 +336,7 @@ async def async_setup_connections( hass ):
         buttons = []
         for button in source.buttons:
             actions = [action.as_dict() for action in button.actions]
-            buttons.append({'actions': actions})
+            buttons.append({'actions': actions, 'icon': button.icon})
 
         config_data = {
             'name': f"{source.name} (Copy)",

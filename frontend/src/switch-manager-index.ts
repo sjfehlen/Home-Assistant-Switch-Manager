@@ -15,6 +15,7 @@ import {
   showToast,
   showDialog,
   assetUrl,
+  identifiersOf,
 } from "./helpers";
 
 import "./dialogs/blueprint-selector";
@@ -87,7 +88,8 @@ export class SwitchManagerIndex extends LitElement {
           item.description.toLowerCase().includes(f) ||
           item.service.toLowerCase().includes(f) ||
           item.type.toLowerCase().includes(f) ||
-          this._room(item).toLowerCase().includes(f)
+          this._room(item).toLowerCase().includes(f) ||
+          identifiersOf(item.switch).some((i) => i.toLowerCase().includes(f))
       );
     }
 
@@ -288,6 +290,19 @@ export class SwitchManagerIndex extends LitElement {
     `;
   }
 
+  // Only one-button devices: on a 56px thumbnail several buttons' icons would
+  // be a few pixels each.
+  private _thumbIcon(item: SwitchListItem) {
+    const sw = item.switch;
+    const icon =
+      sw.valid_blueprint && sw.blueprint.buttons.length === 1
+        ? sw.buttons[0]?.icon
+        : null;
+    return icon
+      ? html`<span class="thumb-icon"><ha-icon .icon=${icon}></ha-icon></span>`
+      : nothing;
+  }
+
   private _row(item: SwitchListItem) {
     // Phones have no columns, so room and type go under the name.
     const meta = [this._groupByRoom ? "" : this._room(item), item.type]
@@ -304,6 +319,7 @@ export class SwitchManagerIndex extends LitElement {
                   src="${assetUrl(item.blueprint_id + ".png")}"
                 />`
               : html`<ha-svg-icon .path=${mdiGestureTapButton}></ha-svg-icon>`}
+            ${this._thumbIcon(item)}
           </div>
         </div>
         <div class="td col-name">

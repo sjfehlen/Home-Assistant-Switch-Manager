@@ -79,7 +79,8 @@ SWITCH_MANAGER_CONFIG_ACTION_SCHEMA = vol.All(
     })
 )
 SWITCH_MANAGER_CONFIG_BUTTON_SCHEMA = vol.Schema({
-    vol.Required('actions'): vol.All(cv.ensure_list, [SWITCH_MANAGER_CONFIG_ACTION_SCHEMA])
+    vol.Required('actions'): vol.All(cv.ensure_list, [SWITCH_MANAGER_CONFIG_ACTION_SCHEMA]),
+    vol.Optional('icon'): vol.Any(None, cv.string),
 })
 SWITCH_MANAGER_CONFIG_SCHEMA = vol.Schema({
     vol.Required('id', default=None): vol.Any(str, int, None),
@@ -87,6 +88,7 @@ SWITCH_MANAGER_CONFIG_SCHEMA = vol.Schema({
     vol.Required('enabled', default=True): bool,
     vol.Required('blueprint'): cv.string,
     vol.Required('identifier'): cv.string,
+    vol.Optional('extra_identifiers'): vol.Any(None, [cv.string]),
     vol.Optional('variables'): vol.Any(None, dict),
     vol.Optional('area'): vol.Any(None, cv.string),
     vol.Optional('description'): vol.Any(None, cv.string),

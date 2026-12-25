@@ -174,3 +174,43 @@ export function canLoop(to: Blueprint, choice: Choice): boolean {
   const release = to.buttons[button]?.actions[action]?.release_index;
   return release !== undefined && release !== null;
 }
+
+/**
+ * Button icons on the new device: each follows the button most of its actions
+ * move to. An icon on a button with no actions keeps its position if free.
+ * One entry per new button; icons that find no place are simply absent.
+ */
+export function moveIcons(
+  config: SwitchConfig,
+  to: Blueprint,
+  sources: Source[],
+  choices: Record<string, Choice>
+): (string | null)[] {
+  const icons: (string | null)[] = to.buttons.map(() => null);
+  const place = (button: number, icon: string) => {
+    if (button >= icons.length || icons[button]) return false;
+    icons[button] = icon;
+    return true;
+  };
+  const idle: [number, string][] = [];
+  config.buttons.forEach((button, index) => {
+    if (!button.icon) return;
+    const own = sources.filter((s) => s.button === index);
+    if (!own.length) {
+      idle.push([index, button.icon]);
+      return;
+    }
+    const votes = new Map<number, number>();
+    own.forEach((s) => {
+      const choice = choices[s.key];
+      if (!choice || choice === SKIP) return;
+      const destination = Number(choice.split(":")[0]);
+      votes.set(destination, (votes.get(destination) || 0) + 1);
+    });
+    [...votes.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .some(([destination]) => place(destination, button.icon!));
+  });
+  idle.forEach(([index, icon]) => place(index, icon));
+  return icons;
+}

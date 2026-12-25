@@ -134,6 +134,7 @@ export function createEmptyConfig(blueprint: Blueprint): SwitchConfig {
     name: "New Switch",
     enabled: true,
     identifier: "",
+    extra_identifiers: [],
     blueprint: blueprint,
     valid_blueprint: true,
     buttons: [],
@@ -192,4 +193,29 @@ export function showDialog(
     dialogImport,
     dialogParams,
   });
+}
+
+export const identifiersOf = (config: SwitchConfig): string[] => [
+  config.identifier || "",
+  ...(config.extra_identifiers || []),
+];
+
+// Names of other switches on this blueprint that listen to `identifier`: they
+// would all run, which may or may not be what the user wants.
+export function identifierUsers(
+  configs: SwitchConfig[],
+  blueprintId: string,
+  selfId: string | null | undefined,
+  identifier: string
+): string[] {
+  const value = identifier.trim();
+  if (!value) return [];
+  return configs
+    .filter(
+      (c) =>
+        String(c.id) !== String(selfId) &&
+        ((c.blueprint as any)?.id ?? c.blueprint) === blueprintId &&
+        identifiersOf(c).includes(value)
+    )
+    .map((c) => c.name);
 }

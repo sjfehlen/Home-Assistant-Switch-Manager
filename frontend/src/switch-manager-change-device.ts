@@ -18,6 +18,8 @@ import {
   HOME_PATH,
   showToast,
   showDialog,
+  identifiersOf,
+  identifierUsers,
 } from "./helpers";
 import {
   SKIP,
@@ -28,6 +30,7 @@ import {
   canLoop,
   keyOf,
   buttonLabel,
+  moveIcons,
 } from "./mapping";
 import { pageStyles } from "./styles";
 import "./switch-manager-button-map";
@@ -47,7 +50,9 @@ export class SwitchManagerChangeDevice extends LitElement {
   @state() private _target?: Blueprint;
   @state() private _sources: Source[] = [];
   @state() private _choices: Record<string, Choice> = {};
-  @state() private _identifier = "";
+  // One per device; every one has to be entered again for the new kind.
+  @state() private _identifiers: string[] = [""];
+  @state() private _others: SwitchConfig[] = [];
   @state() private _error = "";
   @state() private _saving = false;
   private _proposal: Record<string, Choice> = {};
@@ -56,7 +61,9 @@ export class SwitchManagerChangeDevice extends LitElement {
   /** Typed or re-arranged, and not saved: idle return must leave it alone. */
   get isDirty(): boolean {
     return (
-      !!this._identifier ||
+      this._identifiers.some(Boolean) ||
+      (!!this._config &&
+        this._identifiers.length !== identifiersOf(this._config).length) ||
       this._sources.some((s) => this._choices[s.key] !== this._proposal[s.key])
     );
   }
@@ -69,7 +76,8 @@ export class SwitchManagerChangeDevice extends LitElement {
   private async _load(key: string) {
     this._loadedKey = key;
     this._config = this._target = undefined;
-    this._identifier = this._error = "";
+    this._identifiers = [""];
+    this._error = "";
     this._sources = [];
     try {
       const [configs, blueprints] = await Promise.all([
@@ -93,12 +101,25 @@ export class SwitchManagerChangeDevice extends LitElement {
       this._sources = findSources(config, config.blueprint);
       this._proposal = suggest(config.blueprint, target, this._sources);
       this._choices = { ...this._proposal };
+      this._identifiers = identifiersOf(config).map(() => "");
       this._config = config;
       this._target = target;
+      this._loadOthers();
     } catch (err: any) {
       if (key === this._loadedKey) {
         this._error = err?.message || "Could not load this switch";
       }
+    }
+  }
+
+  private async _loadOthers() {
+    try {
+      const res = await this.hass.callWS<ConfigsResponse>({
+        type: wsType("configs"),
+      });
+      this._others = Object.values(res.configs);
+    } catch {
+      // Only used for a warning.
     }
   }
 
@@ -136,15 +157,27 @@ export class SwitchManagerChangeDevice extends LitElement {
     const moved = this._sources.length - open - skipped;
     const missing = open
       ? `Choose what happens to ${open} more action${open > 1 ? "s" : ""}.`
-      : !this._identifier.trim()
-      ? "Enter the new device's identifier."
+      : this._identifiers.some((i) => !i.trim())
+      ? this._identifiers.length > 1
+        ? "Enter or remove every new identifier."
+        : "Enter the new device's identifier."
+      : new Set(this._identifiers.map((i) => i.trim())).size !==
+        this._identifiers.length
+      ? "The same identifier is listed twice."
       : "";
+    const icons = moveIcons(config, target, this._sources, this._choices);
+    const lost =
+      config.buttons.filter((b) => b.icon).length - icons.filter(Boolean).length;
     return html`
       <ha-card outlined>
         <div class="devices">
-          ${this._renderDevice("Now", config.blueprint)}
+          ${this._renderDevice(
+            "Now",
+            config.blueprint,
+            config.buttons.map((b) => b.icon)
+          )}
           <ha-svg-icon .path=${mdiArrowRight}></ha-svg-icon>
-          ${this._renderDevice("New", target)}
+          ${this._renderDevice("New", target, icons)}
         </div>
         <div class="pick">
           <button @click=${this._pickBlueprint}>Pick a different device</button>
@@ -168,22 +201,23 @@ export class SwitchManagerChangeDevice extends LitElement {
 
       <ha-card outlined>
         <div class="section">
-          <h2>New device identifier</h2>
-          <div class="identifier">
-            <input
-              type="text"
-              aria-label="Identifier"
-              placeholder=${target.mqtt_topic_format || "Identifier"}
-              .value=${this._identifier}
-              @input=${(e: Event) =>
-                (this._identifier = (e.target as HTMLInputElement).value)}
-            />
-            <button class="outlined" @click=${this._detect}>Detect</button>
-          </div>
+          <h2>
+            New device identifier${this._identifiers.length > 1 ? "s" : ""}
+          </h2>
+          ${this._identifiers.map((value, i) =>
+            this._renderIdentifier(config, target, value, i)
+          )}
+          <button
+            class="add"
+            @click=${() => (this._identifiers = [...this._identifiers, ""])}
+          >
+            Add identifier
+          </button>
           <p class="hint">
-            ${target.service} identifier. The old one was
-            <code>${config.identifier || "empty"}</code>
-            (${config.blueprint.service}).
+            ${target.service} identifiers. The old
+            ${identifiersOf(config).length > 1 ? "ones were" : "one was"}
+            <code>${identifiersOf(config).join(", ") || "empty"}</code>
+            (${config.blueprint.service}) and will stop working for this switch.
           </p>
         </div>
       </ha-card>
@@ -194,6 +228,12 @@ export class SwitchManagerChangeDevice extends LitElement {
           ? `, ${skipped} will be removed`
           : ""}.
       </p>
+      ${lost
+        ? html`<p class="warn summary">
+            ${lost} button icon${lost > 1 ? "s have" : " has"} no place on the
+            new device yet and will not be carried over.
+          </p>`
+        : nothing}
       ${missing ? html`<p class="warn summary">${missing}</p>` : nothing}
       <div class="buttons">
         <button class="outlined" @click=${this._back}>Cancel</button>
@@ -208,10 +248,62 @@ export class SwitchManagerChangeDevice extends LitElement {
     `;
   }
 
-  private _renderDevice(caption: string, blueprint: Blueprint) {
+  private _renderIdentifier(
+    config: SwitchConfig,
+    target: Blueprint,
+    value: string,
+    i: number
+  ) {
+    const users = identifierUsers(this._others, target.id, config.id, value);
+    return html`
+      <div class="identifier">
+        <input
+          type="text"
+          aria-label=${i ? `Identifier ${i + 1}` : "Identifier"}
+          placeholder=${target.mqtt_topic_format || "Identifier"}
+          .value=${value}
+          @input=${(e: Event) =>
+            this._setIdentifier(i, (e.target as HTMLInputElement).value)}
+        />
+        <button class="outlined" @click=${() => this._detect(i)}>Detect</button>
+        ${this._identifiers.length > 1
+          ? html`<button
+              class="outlined remove"
+              aria-label="Remove identifier ${i + 1}"
+              @click=${() =>
+                (this._identifiers = this._identifiers.filter(
+                  (_, n) => n !== i
+                ))}
+            >
+              ✕
+            </button>`
+          : nothing}
+      </div>
+      ${users.length
+        ? html`<div class="warn">
+            Also used by ${users.join(", ")}: both will run.
+          </div>`
+        : nothing}
+    `;
+  }
+
+  private _setIdentifier(index: number, value: string) {
+    this._identifiers = this._identifiers.map((old, i) =>
+      i === index ? value : old
+    );
+  }
+
+  private _renderDevice(
+    caption: string,
+    blueprint: Blueprint,
+    icons: (string | null | undefined)[]
+  ) {
     return html`<div class="device">
       <div class="caption">${caption}</div>
-      <switch-manager-button-map .blueprint=${blueprint}></switch-manager-button-map>
+      <switch-manager-button-map
+        .blueprint=${blueprint}
+        .icons=${icons}
+      ></switch-manager-button-map>
       <div class="device-name">${blueprint.name}</div>
       <div class="caption">${blueprint.service}</div>
     </div>`;
@@ -229,6 +321,11 @@ export class SwitchManagerChangeDevice extends LitElement {
       <div class="row ${choice ? "" : "open"}">
         <div class="from">
           <span class="what">
+            ${config.buttons[source.button].icon
+              ? html`<ha-icon
+                  .icon=${config.buttons[source.button].icon}
+                ></ha-icon>`
+              : nothing}
             ${buttonLabel(config.blueprint, source.button)} · ${source.title}
           </span>
           <span class="hint">
@@ -297,17 +394,22 @@ export class SwitchManagerChangeDevice extends LitElement {
     );
   }
 
-  private _detect() {
+  private _detect(index: number) {
     showDialog(
       this,
       "switch-manager-dialog-identifier-auto-discovery",
       () => import("./dialogs/identifier-auto-discovery"),
       {
         switch_id: this._config?.id,
-        identifier: this._identifier,
+        identifier: this._identifiers[index],
+        single: true,
+        exclude: this._identifiers
+          .filter((_, i) => i !== index)
+          .map((i) => i.trim())
+          .filter(Boolean),
         blueprint: this._target,
         update: (data: { identifier: string }) =>
-          (this._identifier = data.identifier),
+          this._setIdentifier(index, data.identifier),
       }
     );
   }
@@ -320,7 +422,14 @@ export class SwitchManagerChangeDevice extends LitElement {
         type: wsType("config/change_blueprint"),
         config_id: id,
         blueprint: this._target!.id,
-        identifier: this._identifier.trim(),
+        identifier: this._identifiers[0].trim(),
+        extra_identifiers: this._identifiers.slice(1).map((i) => i.trim()),
+        icons: moveIcons(
+          this._config!,
+          this._target!,
+          this._sources,
+          this._choices
+        ),
         transfers: this._sources.map((s) => ({
           from: [s.button, s.action],
           to:
@@ -410,6 +519,10 @@ export class SwitchManagerChangeDevice extends LitElement {
         display: flex;
         flex-direction: column;
       }
+      .what ha-icon {
+        --mdc-icon-size: 18px;
+        vertical-align: text-bottom;
+      }
       .what {
         font-weight: 500;
       }
@@ -436,6 +549,13 @@ export class SwitchManagerChangeDevice extends LitElement {
         display: flex;
         gap: 8px;
         margin-top: 8px;
+      }
+      .add {
+        padding: 0;
+        margin-top: 4px;
+      }
+      button.remove {
+        padding: 0 14px;
       }
       .identifier input {
         flex: 1;

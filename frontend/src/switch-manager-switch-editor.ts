@@ -1,3 +1,5 @@
+import "./switch-manager-button-icons";
+import { buttonLabel } from "./mapping";
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state, query } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
@@ -219,7 +221,26 @@ export class SwitchManagerSwitchEditor extends LitElement {
                     ${!this.blueprint || this.blueprint?.has_image
                       ? html`<svg id="switch-svg"></svg>`
                       : html`<ha-svg-icon .path=${mdiSwitchIcon}></ha-svg-icon>`}
+                    ${this.blueprint?.has_image
+                      ? html`<switch-manager-button-icons
+                          .blueprint=${this.blueprint}
+                          .icons=${this.config.buttons.map((b) => b.icon)}
+                          .rotate=${this.config.rotate || 0}
+                        ></switch-manager-button-icons>`
+                      : ""}
                   </div>
+                  ${this.blueprint && this.config.buttons[this.button_index]
+                    ? html`<div class="icon-choice">
+                        <ha-selector
+                          .hass=${this.hass}
+                          .selector=${{ icon: {} }}
+                          .required=${false}
+                          .label=${`${buttonLabel(this.blueprint, this.button_index)} icon`}
+                          .value=${this.config.buttons[this.button_index].icon || ""}
+                          @value-changed=${this._iconChanged}
+                        ></ha-selector>
+                      </div>`
+                    : ""}
                   <switch-manager-button-actions
                     .hass=${this.hass}
                     .blueprint_actions=${this.blueprint?.buttons[this.button_index]?.actions}
@@ -666,6 +687,16 @@ export class SwitchManagerSwitchEditor extends LitElement {
     this._dirty = true;
   }
 
+  private _iconChanged(e: CustomEvent) {
+    e.stopPropagation();
+    const button = this.config?.buttons[this.button_index];
+    const icon = e.detail.value || null;
+    if (!button || (button.icon || null) === icon) return;
+    button.icon = icon;
+    this.requestUpdate("config");
+    this._dirty = true;
+  }
+
   private _rotate() {
     this.config!.rotate = this.config!.rotate >= 3 ? 0 : this.config!.rotate + 1;
     this.requestUpdate("config");
@@ -808,12 +839,17 @@ export class SwitchManagerSwitchEditor extends LitElement {
       {
         switch_id: this.config?.id,
         identifier: this.config?.identifier,
+        extra_identifiers: this.config?.extra_identifiers,
         blueprint: this.blueprint,
         // Opened because Save was pressed without an identifier: tell the
         // user why the dialog is back instead of looking like a loop (#76).
         required: continueSave,
-        update: (data: { identifier: string }) => {
+        update: (data: {
+          identifier: string;
+          extra_identifiers: string[];
+        }) => {
           this.config!.identifier = data.identifier;
+          this.config!.extra_identifiers = data.extra_identifiers;
           this._dirty = true;
           this.requestUpdate();
           // When the dialog interrupted a save (missing identifier), persist
@@ -982,7 +1018,14 @@ export class SwitchManagerSwitchEditor extends LitElement {
         color: var(--secondary-text-color);
       }
       /* The picture sits on its own neutral stage, apart from the tabs. */
+      .icon-choice {
+        margin: 0 12px 12px;
+      }
+      .icon-choice ha-selector {
+        display: block;
+      }
       #switch-image {
+        position: relative;
         display: flex;
         justify-content: center;
         align-items: center;
