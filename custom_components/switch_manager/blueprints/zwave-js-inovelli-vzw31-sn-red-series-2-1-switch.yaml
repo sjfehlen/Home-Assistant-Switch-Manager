@@ -110,3 +110,20 @@ buttons:
         conditions:
           - key: value
             value: KeyReleased
+# The LED bar. Only the VZW31-SN: the older LZW31-SN numbers these differently.
+lights:
+  models: [VZW31-SN]
+  load:
+    command_class: 38
+  color_scale: hue
+  colors: [white, red, orange, yellow, green, cyan, blue, purple, magenta, pink]
+  levels: [100, 75, 50, 33, 20, 10, 1, 0]
+  leds:
+    - name: LED bar
+      x: 210
+      y: 180
+      width: 10
+      height: 200
+      when_on: {color: 95, brightness: 97}
+      when_off: {color: 96, brightness: 98}
+      effect: 99

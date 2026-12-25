@@ -186,4 +186,19 @@ buttons:
         conditions:
           - key: value
             value: KeyReleased
-
+# Indicator lights, one per button. Parameter numbers from the Z-Wave JS
+# device database; colors and brightness steps are matched by the labels the
+# node reports, so firmwares with other scales work too.
+lights:
+  models: [ZEN32]
+  load:
+    command_class: 37
+  colors: [white, blue, green, red, magenta, yellow, cyan]
+  levels: [100, 60, 30]
+  modes: {when_off: 0, when_on: 1, always_off: 2, always_on: 3}
+  leds:
+    - {button: 0, mode: 1, color: 6, brightness: 11}
+    - {button: 1, mode: 2, color: 7, brightness: 12}
+    - {button: 2, mode: 3, color: 8, brightness: 13}
+    - {button: 3, mode: 5, color: 10, brightness: 15}
+    - {button: 4, mode: 4, color: 9, brightness: 14}

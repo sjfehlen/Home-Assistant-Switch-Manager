@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any
+import copy
 import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 
@@ -11,6 +12,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.script import Script
 
 from .schema import SWITCH_MANAGER_CONFIG_SCHEMA
+from .lights import LightMirror, clean_lights, RECHECK
+from homeassistant.helpers.event import async_track_time_interval
 from .helpers import _get_blueprint, _get_switch_config, _remove_switch_config, _set_switch_config
 from .const import DOMAIN, CONF_BLUEPRINTS, CONF_MANAGED_SWITCHES, CONF_STORE
 from .models import Blueprint, ManagedSwitchConfig, transfer_buttons, identifiers_error, reconcile_buttons_with_blueprint, async_discover_zigbee2mqtt_instances
@@ -139,6 +142,18 @@ async def async_setup_connections( hass ):
         if error:
             connection.send_error( msg['id'], 'invalid_identifier', error )
             return
+
+        if 'lights' in msg['config']:
+            blueprint = _get_blueprint( hass, msg['config']['blueprint'] )
+            # An unloaded blueprint cannot be checked: leave the settings alone
+            if isinstance(blueprint, Blueprint):
+                try:
+                    msg['config']['lights'] = clean_lights( msg['config']['lights'], blueprint )
+                except vol.Invalid as err:
+                    connection.send_error( msg['id'], 'invalid_lights', f"Light settings: {err}" )
+                    return
+            else:
+                msg['config'].pop('lights')
 
         if msg['config'].get('id'):
             config = _get_switch_config( hass, msg['config'].get('id') )
@@ -309,6 +324,9 @@ async def async_setup_connections( hass ):
     ) -> None:
         store = hass.data[DOMAIN][CONF_STORE]
 
+        config = _get_switch_config( hass, msg['config_id'] )
+        if config:
+            await config.clear_alerts()
         await _remove_switch_config( hass, msg['config_id'] )    
         await store.delete_managed_switch( msg['config_id'] )
 
@@ -347,6 +365,7 @@ async def async_setup_connections( hass ):
             'rotate': source.rotate,
             'area': source.area,
             'description': source.description,
+            'lights': copy.deepcopy(source.lights),
             'buttons': buttons,
         }
 
@@ -403,6 +422,49 @@ async def async_setup_connections( hass ):
             return
         connection.send_result(msg["id"])
 
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({
+        vol.Required("type"): "switch_manager/lights/subscribe",
+        vol.Optional("config_id"): cv.string
+    })
+    @callback
+    def websocket_subscribe_lights(
+        hass: HomeAssistant,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """What the real lights of one switch, or of every switch, are showing."""
+        @callback
+        def send( data ):
+            connection.send_message(event_message(msg["id"], data))
+
+        switches = hass.data[DOMAIN][CONF_MANAGED_SWITCHES]
+        wanted = [ msg['config_id'] ] if msg.get('config_id') else list(switches)
+        mirrors = [
+            LightMirror( hass, config_id, send ) for config_id in wanted
+            if config_id in switches and getattr(switches[config_id].blueprint, 'lights', None)
+        ]
+
+        @callback
+        def refresh( *_ ):
+            for mirror in mirrors:
+                mirror.refresh()
+
+        # Catches Z-Wave JS being reloaded, which replaces its node objects
+        cancel = async_track_time_interval(hass, refresh, RECHECK) if mirrors else None
+
+        @callback
+        def close_connection():
+            if cancel:
+                cancel()
+            for mirror in mirrors:
+                mirror.stop()
+
+        connection.subscriptions[msg["id"]] = close_connection
+        connection.send_result(msg["id"])
+        refresh()
+
+    websocket_api.async_register_command(hass, websocket_subscribe_lights)
     websocket_api.async_register_command(hass, websocket_run_action)
     websocket_api.async_register_command(hass, websocket_configs)
     websocket_api.async_register_command(hass, websocket_blueprints)

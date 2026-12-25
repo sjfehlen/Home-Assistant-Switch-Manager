@@ -16,6 +16,7 @@ from homeassistant.components.mqtt.client import async_subscribe as mqtt_subscri
 from homeassistant.components.mqtt.models import ReceiveMessage
 from homeassistant.exceptions import HomeAssistantError
 import homeassistant.helpers.config_validation as cv
+from .lights import LightController
 
 def check_conditions( hass: HomeAssistant, conditions, data ) -> bool:
     if not conditions:
@@ -364,6 +365,8 @@ class Blueprint:
         )
         self.identifier_key = config.get('identifier_key')
         self.info = config.get('info')
+        # Indicator lights / LED bar the device has, if any
+        self.lights = config.get('lights')
         self.conditions = convert_conditions( hass, config.get('conditions', []) )
 
         self.buttons = [] # config.get('buttons')
@@ -854,6 +857,11 @@ class ManagedSwitchConfig:
         self.identifier = config.get('identifier')
         # Further devices that run the same actions
         self.extra_identifiers: list = clean_identifiers( self.identifier, config.get('extra_identifiers') )
+        self.lights: dict = config.get('lights') or {}
+        self._light_controller: LightController | None = None
+        # Bar alerts currently raised by this switch: (identifier, light) -> value
+        self.alerting: dict = {}
+        self.alert_spec: dict | None = None
         self.blueprint: Blueprint
         self.valid_blueprint: bool
         self.is_mismatch: bool
@@ -874,6 +882,8 @@ class ManagedSwitchConfig:
         # A sender that does not know about them leaves them as they are
         extras = config['extra_identifiers'] if 'extra_identifiers' in config else self.extra_identifiers
         self.extra_identifiers = clean_identifiers( self.identifier, extras )
+        if 'lights' in config:
+            self.lights = config['lights'] or {}
         self.variables: dict = config.get('variables')
         self.rotate: int = config.get('rotate', 0)
         self.area: str | None = config.get('area') or None
@@ -889,6 +899,10 @@ class ManagedSwitchConfig:
         """Move this switch to another device; name, room, variables etc. stay."""
         # Drop the old device's listeners and scripts before anything changes
         self.unload()
+        # Light settings name parameters of one kind of device
+        if blueprint.id != self.blueprint.id:
+            await self.clear_alerts()
+            self.lights = {}
         self.setBlueprint( blueprint )
         self.identifier = identifier
         # Never carried over: they belong to devices of the old kind
@@ -977,6 +991,9 @@ class ManagedSwitchConfig:
     async def start(self): 
         # Reset state for new instances as this should also be called as a restart
         self.stop()
+        # Also runs while disabled, to take down an alert it had raised
+        self._light_controller = LightController( self._hass, self )
+        self._light_controller.start()
         if self._event_listeners or self._error or not self.enabled:
             return
 
@@ -1044,8 +1061,18 @@ class ManagedSwitchConfig:
         self._remove_event_listeners()
         self.unload_scripts()
 
+    async def clear_alerts( self ):
+        """Take down bar alerts before the switch goes away or changes device."""
+        if self.alerting and self.alert_spec:
+            saved, self.lights = self.lights, {}
+            await LightController( self._hass, self ).async_apply()
+            self.lights = saved
+
     def _remove_event_listeners( self ):
         self._generation += 1
+        if self._light_controller:
+            self._light_controller.stop()
+            self._light_controller = None
         if self._event_listeners:
             for listener in self._event_listeners:
                 listener()
@@ -1091,6 +1118,9 @@ class ManagedSwitchConfig:
         res.pop('_hass')
         res.pop('_event_listeners')
         res.pop('_generation')
+        res.pop('_light_controller')
+        res.pop('alerting')
+        res.pop('alert_spec')
         res.pop('listeners')
         return res
 

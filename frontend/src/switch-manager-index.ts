@@ -1,4 +1,6 @@
-import { LitElement, html, css, nothing } from "lit";
+import { LitElement, html, css, nothing, svg } from "lit";
+import { lightShapes, lightStyles, subscribeLights } from "./lights";
+import type { LightsMessage } from "./lights";
 import { customElement, property, state } from "lit/decorators.js";
 import type {
   HomeAssistant,
@@ -57,6 +59,11 @@ export class SwitchManagerIndex extends LitElement {
   @state() private _sortColumn = "name";
   @state() private _sortDirection: "asc" | "desc" = "asc";
   @state() private _groupByRoom = false;
+  // Lights by switch id, and the picture sizes needed to draw over thumbnails.
+  @state() private _lights: Record<string, LightsMessage> = {};
+  @state() private _sizes: Record<string, [number, number]> = {};
+  private _lightsUnsubscribe?: () => void;
+  private _lightsRequest = 0;
 
   connectedCallback() {
     super.connectedCallback();
@@ -69,6 +76,50 @@ export class SwitchManagerIndex extends LitElement {
       this._groupByRoom = !!saved.groupByRoom;
     } catch {}
     this._populateSwitches();
+  }
+
+  disconnectedCallback() {
+    this._unwatchLights();
+    super.disconnectedCallback();
+  }
+
+  private _unwatchLights() {
+    this._lightsRequest++;
+    this._lightsUnsubscribe?.();
+    this._lightsUnsubscribe = undefined;
+  }
+
+  private async _watchLights() {
+    this._unwatchLights();
+    const any = this._data.some(
+      (i) => i.switch.valid_blueprint && i.switch.blueprint.lights
+    );
+    if (!any || !this.isConnected) return;
+    const request = this._lightsRequest;
+    try {
+      const unsubscribe = await subscribeLights(this.hass, (message) => {
+        this._lights = { ...this._lights, [message.config_id]: message };
+      });
+      if (request !== this._lightsRequest || !this.isConnected) unsubscribe();
+      else this._lightsUnsubscribe = unsubscribe;
+    } catch {
+      // Thumbnails stay plain.
+    }
+  }
+
+  private _thumbLights(item: SwitchListItem) {
+    const message = this._lights[item.switch_id];
+    const size = this._sizes[item.blueprint_id];
+    if (!message?.available || !size || !item.switch.valid_blueprint) return nothing;
+    return html`<svg class="thumb-lights" viewBox="0 0 ${size[0]} ${size[1]}">
+      ${svg`${lightShapes(item.switch.blueprint, message.leds, { height: size[1] })}`}
+    </svg>`;
+  }
+
+  private _pictureLoaded(id: string, e: Event) {
+    const img = e.target as HTMLImageElement;
+    if (this._sizes[id] || !img.naturalWidth) return;
+    this._sizes = { ...this._sizes, [id]: [img.naturalWidth, img.naturalHeight] };
   }
 
   // Room name for a switch; areas renamed in Home Assistant show up straight away.
@@ -317,9 +368,10 @@ export class SwitchManagerIndex extends LitElement {
                   alt=""
                   loading="lazy"
                   src="${assetUrl(item.blueprint_id + ".png")}"
+                  @load=${(e: Event) => this._pictureLoaded(item.blueprint_id, e)}
                 />`
               : html`<ha-svg-icon .path=${mdiGestureTapButton}></ha-svg-icon>`}
-            ${this._thumbIcon(item)}
+            ${this._thumbLights(item)} ${this._thumbIcon(item)}
           </div>
         </div>
         <div class="td col-name">
@@ -403,6 +455,7 @@ export class SwitchManagerIndex extends LitElement {
         this._data = items;
         this._loading = false;
         this._error = "";
+        this._watchLights();
       })
       .catch((err) => {
         this._loading = false;
@@ -523,6 +576,18 @@ export class SwitchManagerIndex extends LitElement {
   static styles = [
     pageStyles,
     thumbStyles,
+    lightStyles,
+    css`
+      /* The same box as the picture, which is fitted inside the padding. */
+      .thumb-lights {
+        position: absolute;
+        inset: 5px;
+        width: calc(100% - 10px);
+        height: calc(100% - 10px);
+        overflow: visible;
+        pointer-events: none;
+      }
+    `,
     css`
       .toolbar .version {
         font-size: 13px;

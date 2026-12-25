@@ -10,6 +10,7 @@ Set up wireless switches, remotes and buttons from a sidebar panel: pick a bluep
 - One switch can cover several identical devices, so they stay in step
 - Change a switch to another device and carry its actions across
 - Icons on the device picture to show what each button does
+- Indicator lights and LED bars (Zooz ZEN32, Inovelli VZW31-SN): set them, and see their real colors on the picture
 - Rooms, search, duplicate, test-firing and hold-to-repeat
 
 ## Screenshots
@@ -52,6 +53,22 @@ To keep two remotes or wall switches in step, open the switch's **Identifier** d
 #### Button icons
 
 Select a button in the editor and pick an icon to see at a glance what it does. It is drawn over the device picture (the image files are not changed) and saved with the switch. The list thumbnail shows it for one-button devices only.
+
+#### Lights (Zooz ZEN32 and Inovelli VZW31-SN on Z-Wave JS)
+
+<p><img src="images/panel-lights.png" width="40%" alt="Editor with a ZEN32 whose button lights are shown in color, and one button's light settings open (demo data)" /></p>
+
+**What the picture shows.** The button lights and the LED bar are drawn in the color and brightness the device itself reports, and follow it live, including changes made by automations or at the wall. This needs no settings. Effects are imitated with a simple animation. A timed LED bar effect is only shown if the panel was open when it started.
+
+**Setting them.** Open the section under the picture, then **Save**:
+
+* **A ZEN32 button light** can follow an entity. Picking the entity is enough: white when on, off when off, dim red when unavailable. Each of the three can be changed. Buttons without an entity are never written to.
+* **The VZW31-SN LED bar** can have its own color and brightness for dimmer on and off, plus alerts: while an entity is in a given state the whole bar shows a color and effect. The first matching alert wins, and it is cleared when none match. An effect set by something else is left alone.
+* **Night** is one entity per switch. While it is on (for a sun, below the horizon) the followed lights and the bar turn off, or use the color and brightness you choose. Alerts are not dimmed.
+
+With several identifiers on a switch all of them are written and the first is shown. Parameters are only written when something changes, one at a time. Removing a light's settings leaves it as it was last set, and if something else also drives the same light, the last write wins.
+
+Other devices can be added with a `lights` section in their blueprint; see the two blueprints above.
 
 ## How to install
 

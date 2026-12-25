@@ -234,6 +234,12 @@ export class SwitchManagerChangeDevice extends LitElement {
             new device yet and will not be carried over.
           </p>`
         : nothing}
+      ${target.id !== config.blueprint.id &&
+      Object.keys(config.lights?.leds ?? {}).length
+        ? html`<p class="warn summary">
+            Light settings are not carried over to a different kind of device.
+          </p>`
+        : nothing}
       ${missing ? html`<p class="warn summary">${missing}</p>` : nothing}
       <div class="buttons">
         <button class="outlined" @click=${this._back}>Cancel</button>

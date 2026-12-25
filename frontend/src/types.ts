@@ -1,3 +1,5 @@
+import type { BlueprintLights, SwitchLights } from "./lights";
+
 // Home Assistant types (minimal subset - these come from the running HA instance)
 export interface HomeAssistant {
   callWS: <T>(msg: Record<string, unknown>) => Promise<T>;
@@ -70,6 +72,7 @@ export interface Blueprint {
   is_event_entity?: boolean;
   conditions: unknown[];
   buttons: BlueprintButton[];
+  lights?: BlueprintLights | null;
 }
 
 export interface SwitchConfigButtonAction {
@@ -98,6 +101,7 @@ export interface SwitchConfig {
   description?: string | null;
   buttons: SwitchConfigButton[];
   variables?: Record<string, unknown>;
+  lights?: SwitchLights;
   _error?: string;
 }
 

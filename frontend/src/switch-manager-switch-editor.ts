@@ -1,6 +1,9 @@
 import "./switch-manager-button-icons";
 import { buttonLabel } from "./mapping";
-import { LitElement, html, css, nothing } from "lit";
+import "./switch-manager-lights";
+import { lightShapes, lightStyles, subscribeLights, finishedLights } from "./lights";
+import type { LightState, SwitchLights } from "./lights";
+import { LitElement, html, css, nothing, render, svg as svgPart } from "lit";
 import { customElement, property, state, query } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import type {
@@ -80,6 +83,10 @@ export class SwitchManagerSwitchEditor extends LitElement {
   @state() private _block_save = false;
   @state() private _errors?: string;
   @state() private _loadError?: string;
+  // What the real lights are showing, once the device has answered.
+  @state() private _lightStates: LightState[] = [];
+  private _lightsUnsubscribe?: () => void;
+  private _lightsRequest = 0;
   // Which view the editor state belongs to ("edit:<id>" / "new:<blueprint>").
   private _loadedKey = "";
 
@@ -241,6 +248,15 @@ export class SwitchManagerSwitchEditor extends LitElement {
                         ></ha-selector>
                       </div>`
                     : ""}
+                  ${this.blueprint?.lights
+                    ? html`<switch-manager-lights
+                        .hass=${this.hass}
+                        .blueprint=${this.blueprint}
+                        .lights=${this.config.lights}
+                        .buttonIndex=${this.button_index}
+                        @lights-changed=${this._lightsChanged}
+                      ></switch-manager-lights>`
+                    : nothing}
                   <switch-manager-button-actions
                     .hass=${this.hass}
                     .blueprint_actions=${this.blueprint?.buttons[this.button_index]?.actions}
@@ -359,13 +375,17 @@ export class SwitchManagerSwitchEditor extends LitElement {
     // HA re-attaches this element after a spell in the background: reloading
     // then would discard unsaved changes.
     if (this.params && !this._dirty) this._loadConfig();
-    else if (this.config && !this.config._error) this._monitor();
+    else if (this.config && !this.config._error) {
+      this._monitor();
+      this._watchLights();
+    }
     this._startListeners();
   }
 
   disconnectedCallback() {
     this._killListener("_reloadListener");
     this._killListener("_subscribedMonitor");
+    this._unwatchLights();
     super.disconnectedCallback();
   }
 
@@ -379,6 +399,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
   protected willUpdate(changed: Map<string, unknown>) {
     if (changed.has("params") && this._paramsKey !== this._loadedKey) {
       this._killListener("_subscribedMonitor");
+      this._unwatchLights();
       this.config = undefined;
       this.blueprint = undefined;
       this.button_index = 0;
@@ -468,6 +489,66 @@ export class SwitchManagerSwitchEditor extends LitElement {
     this._setBlueprint(config.blueprint);
     this._updateSequence();
     this._monitor();
+    this._watchLights();
+  }
+
+  private _unwatchLights() {
+    this._lightsRequest++;
+    this._lightsUnsubscribe?.();
+    this._lightsUnsubscribe = undefined;
+    this._lightStates = [];
+  }
+
+  // The saved switch's first device: a new one has nothing to show yet.
+  private async _watchLights() {
+    this._unwatchLights();
+    if (this.is_new || !this.blueprint?.lights || !this.config?.id) return;
+    const request = this._lightsRequest;
+    try {
+      const unsubscribe = await subscribeLights(
+        this.hass,
+        (message) => {
+          if (request !== this._lightsRequest) return;
+          this._lightStates = message.available ? message.leds : [];
+        },
+        this.config.id
+      );
+      if (request !== this._lightsRequest || !this.isConnected) unsubscribe();
+      else this._lightsUnsubscribe = unsubscribe;
+    } catch {
+      // The picture simply stays as it is.
+    }
+  }
+
+  private _drawLights() {
+    const svg = this.shadowRoot?.querySelector<SVGSVGElement>("#switch-svg");
+    if (!svg || !this.blueprint) return;
+    let layer = svg.querySelector<SVGGElement>("g.lights");
+    if (!layer) {
+      layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      layer.setAttribute("class", "lights");
+      // Over the picture, under the button outlines.
+      svg.insertBefore(layer, svg.querySelector(".button"));
+    }
+    render(svgPart`${lightShapes(this.blueprint, this._lightStates)}`, layer);
+    const lit = new Set(
+      this._lightStates
+        .filter((s) => s.lit)
+        .map((s) => this.blueprint!.lights?.leds[s.led]?.button)
+    );
+    svg.querySelectorAll(".button").forEach((el) => {
+      el.toggleAttribute("lit", lit.has(Number(el.getAttribute("index"))));
+    });
+  }
+
+  protected updated() {
+    this._drawLights();
+  }
+
+  private _lightsChanged(e: CustomEvent<{ lights: SwitchLights }>) {
+    this.config!.lights = e.detail.lights;
+    this.requestUpdate("config");
+    this._dirty = true;
   }
 
   private async _monitor() {
@@ -549,6 +630,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
       svgImg.setAttributeNS("http://www.w3.org/1999/xlink", "href", img.src);
       svgImg.setAttributeNS(null, "visibility", "visible");
       svg.prepend(svgImg);
+      this._drawLights();
     };
 
     if (this.blueprint.buttons.length > 1) {
@@ -588,6 +670,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
         this.svg?.append(el);
       });
     }
+    this._drawLights();
   }
 
   private _buttonTotalSequence(button: { actions: { sequence: unknown[] }[] }) {
@@ -631,6 +714,9 @@ export class SwitchManagerSwitchEditor extends LitElement {
         type: wsType("config/save"),
         config: {
           ...this.config,
+          ...(this.config.lights
+            ? { lights: finishedLights(this.config.lights) }
+            : {}),
           blueprint: (this.config.blueprint as any).id,
         },
       })
@@ -643,6 +729,8 @@ export class SwitchManagerSwitchEditor extends LitElement {
           navigate(navigateTo(`edit/${res.config_id}`), true);
           this._monitor();
         }
+        // The identifier, and so the device to mirror, may have changed.
+        this._watchLights();
         showToast(this, "Switch Saved");
       })
       .catch((err) => {
@@ -937,6 +1025,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
         update: (data: any) => {
           this.config!.buttons = data.buttons;
           if (data.variables !== false) this.config!.variables = data.variables;
+          if (data.lights) this.config!.lights = data.lights;
           this._dirty = true;
           this._updateSequence();
           this._drawSVG();
@@ -965,6 +1054,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
 
   static styles = [
     pageStyles,
+    lightStyles,
     css`
       @keyframes pressed {
         to {
@@ -1078,6 +1168,13 @@ export class SwitchManagerSwitchEditor extends LitElement {
       #switch-image svg .button[selected] {
         fill: #6bd3ff75;
         stroke: #0082e9;
+      }
+      /* A lit button shows the light's own color; the outline marks selection. */
+      #switch-image svg .button[lit] {
+        fill: #00000000;
+      }
+      #switch-image svg .button[lit][selected] {
+        stroke-width: 5;
       }
       #switch-image svg .button[pressed] {
         animation: 0.4s pressed;

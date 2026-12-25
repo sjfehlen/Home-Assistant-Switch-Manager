@@ -1,6 +1,7 @@
 import voluptuous as vol
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import SCRIPT_MODE_CHOICES, DEFAULT_SCRIPT_MODE
+from .lights import BLUEPRINT_LIGHTS_SCHEMA
 from .const import LOOP_INTERVAL_DEFAULT, LOOP_INTERVAL_MIN, LOOP_INTERVAL_MAX
 
 CONDITION_SCHEMA = vol.Schema({
@@ -53,7 +54,8 @@ BLUEPRINT_SCHEMA = vol.Schema({
     vol.Optional('info'): cv.string
 })
 BLUEPRINT_EVENT_SCHEMA = BLUEPRINT_SCHEMA.extend({
-    vol.Required('identifier_key'): cv.string
+    vol.Required('identifier_key'): cv.string,
+    vol.Optional('lights'): BLUEPRINT_LIGHTS_SCHEMA
 })
 BLUEPRINT_MQTT_SCHEMA = BLUEPRINT_SCHEMA.extend({
     vol.Optional('mqtt_topic_format'): cv.string,
@@ -92,6 +94,7 @@ SWITCH_MANAGER_CONFIG_SCHEMA = vol.Schema({
     vol.Optional('variables'): vol.Any(None, dict),
     vol.Optional('area'): vol.Any(None, cv.string),
     vol.Optional('description'): vol.Any(None, cv.string),
+    vol.Optional('lights'): vol.Any(None, dict),
     vol.Required('buttons'): vol.All(cv.ensure_list, [SWITCH_MANAGER_CONFIG_BUTTON_SCHEMA])
 }, extra=vol.ALLOW_EXTRA)
 

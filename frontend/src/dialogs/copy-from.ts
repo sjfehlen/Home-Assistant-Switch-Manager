@@ -93,6 +93,10 @@ export class SwitchManagerDialogCopyFrom extends LitElement {
       variables: this._copyVariables
         ? JSON.parse(JSON.stringify(sw.variables || {}))
         : false,
+      // Same blueprint, so the same lights; a switch without any changes nothing.
+      lights: Object.keys(sw.lights?.leds ?? {}).length
+        ? JSON.parse(JSON.stringify(sw.lights))
+        : undefined,
     });
     this.closeDialog();
   }

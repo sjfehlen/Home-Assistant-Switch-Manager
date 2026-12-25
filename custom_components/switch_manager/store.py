@@ -17,6 +17,7 @@ class SwitchManagerManagedSwitchData:
     blueprint = attr.ib(type=str, default=None)
     identifier = attr.ib(type=str, default=None)
     extra_identifiers = attr.ib(type=list, factory=list)
+    lights = attr.ib(type=dict, factory=dict)
     variables = attr.ib(type=dict, default=None)
     rotate = attr.ib(type=int, default=0)
     area = attr.ib(type=str, default=None)
@@ -56,7 +57,10 @@ class SwitchManagerStore:
         self.dirty = False
 
     async def save(self):
-        await self.store.async_save(attr.asdict(self.data))
+        # Switches without lights are stored exactly as before
+        await self.store.async_save(attr.asdict(
+            self.data, filter=lambda field, value: not (field.name == 'lights' and not value)
+        ))
 
     async def load(self):
         stored = await self.store.async_load()
