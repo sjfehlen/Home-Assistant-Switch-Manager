@@ -16,6 +16,7 @@ import {
   wsType,
   navigateTo,
   navigate,
+  goHome,
   createEmptyConfig,
   showToast,
   showDialog,
@@ -73,6 +74,13 @@ export class SwitchManagerSwitchEditor extends LitElement {
   @state() private _debug = false;
   @state() private _block_save = false;
   @state() private _errors?: string;
+  @state() private _loadError?: string;
+  // Which view the editor state belongs to ("edit:<id>" / "new:<blueprint>").
+  private _loadedKey = "";
+
+  get isDirty(): boolean {
+    return this._dirty && !this._loadError;
+  }
 
   @query("#switch-svg") svg!: SVGSVGElement;
   @query("switch-manager-button-actions")
@@ -82,21 +90,28 @@ export class SwitchManagerSwitchEditor extends LitElement {
   };
 
   render() {
-    if (!this.config) return html``;
+    if (!this.config) {
+      return html`
+        <div class="toolbar">
+          ${this._renderBackButton()}
+          <div class="main-title">Switch Manager</div>
+        </div>
+        <div class="state-message">
+          ${this._loadError
+            ? html`<ha-alert alert-type="error">${this._loadError}</ha-alert>`
+            : "Loading…"}
+        </div>
+      `;
+    }
 
     const hasError = !!this.config._error;
 
     return html`
       <div class="toolbar">
-        <ha-menu-button
-          .hass=${this.hass}
-          .narrow=${this.narrow}
-        ></ha-menu-button>
-        <ha-icon-button
-          .path=${mdiArrowLeft}
-          @click=${this._backTapped}
-        ></ha-icon-button>
-        <div class="main-title">Switch Manager - ${this.config?.name}</div>
+        ${this._renderBackButton()}
+        <div class="main-title">
+          ${this.narrow ? this.config.name : `Switch Manager - ${this.config.name}`}
+        </div>
         <switch-manager-menu align="left">
           <div
             class="menu-item"
@@ -297,9 +312,20 @@ export class SwitchManagerSwitchEditor extends LitElement {
     `;
   }
 
+  private _renderBackButton() {
+    return html`<ha-icon-button
+      .path=${mdiArrowLeft}
+      label="Back"
+      @click=${this._backTapped}
+    ></ha-icon-button>`;
+  }
+
   connectedCallback() {
     super.connectedCallback();
-    this._loadConfig();
+    // HA re-attaches this element after a spell in the background: reloading
+    // then would discard unsaved changes.
+    if (this.params && !this._dirty) this._loadConfig();
+    else if (this.config && !this.config._error) this._monitor();
     this._startListeners();
   }
 
@@ -307,6 +333,28 @@ export class SwitchManagerSwitchEditor extends LitElement {
     this._killListener("_reloadListener");
     this._killListener("_subscribedMonitor");
     super.disconnectedCallback();
+  }
+
+  private get _paramsKey(): string {
+    return "id" in this.params
+      ? `edit:${this.params.id}`
+      : `new:${this.params.blueprint}`;
+  }
+
+  // Back / forward can switch between two editor views without a remount.
+  protected willUpdate(changed: Map<string, unknown>) {
+    if (changed.has("params") && this._paramsKey !== this._loadedKey) {
+      this._killListener("_subscribedMonitor");
+      this.config = undefined;
+      this.blueprint = undefined;
+      this.button_index = 0;
+      this.action_index = 0;
+      this._errors = undefined;
+      this._block_save = false;
+      this._is_yaml = false;
+      this._dirty = false;
+      this._loadConfig();
+    }
   }
 
   private _killListener(name: "_reloadListener" | "_subscribedMonitor") {
@@ -319,7 +367,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
   }
 
   private async _startListeners() {
-    this._reloadListener = await this.hass.connection.subscribeEvents(
+    const unsubscribe = await this.hass.connection.subscribeEvents(
       (event: any) => {
         if (
           event.data.domain === "switch_manager" &&
@@ -330,25 +378,41 @@ export class SwitchManagerSwitchEditor extends LitElement {
       },
       "call_service"
     );
+    if (!this.isConnected) {
+      unsubscribe();
+      return;
+    }
+    this._killListener("_reloadListener");
+    this._reloadListener = unsubscribe;
   }
 
-  private _loadConfig() {
-    if ("id" in this.params) {
-      this.is_new = false;
-      this.hass
-        .callWS<ConfigsResponse>({
+  private async _loadConfig() {
+    const key = this._paramsKey;
+    this._loadedKey = key;
+    this._loadError = undefined;
+    try {
+      if ("id" in this.params) {
+        this.is_new = false;
+        const res = await this.hass.callWS<ConfigsResponse>({
           type: wsType("configs"),
           config_id: this.params.id,
-        })
-        .then((res) => this._setConfig(res.config!));
-    } else {
-      this.is_new = true;
-      this._dirty = true;
-      if ("blueprint" in this.params) {
-        this._loadBlueprint(this.params.blueprint).then((res) => {
+        });
+        if (key !== this._loadedKey) return;
+        if (!res.config) throw new Error("Switch not found");
+        this._setConfig(res.config);
+      } else {
+        this.is_new = true;
+        this._dirty = true;
+        if ("blueprint" in this.params) {
+          const res = await this._loadBlueprint(this.params.blueprint);
+          if (key !== this._loadedKey) return;
           this._setConfig(createEmptyConfig(res.blueprint!));
           this._showRenameDialog(true);
-        });
+        }
+      }
+    } catch (err: any) {
+      if (key === this._loadedKey) {
+        this._loadError = err?.message || "Could not load this switch";
       }
     }
   }
@@ -376,7 +440,8 @@ export class SwitchManagerSwitchEditor extends LitElement {
     if (this.is_new) return;
     this._killListener("_subscribedMonitor");
 
-    this._subscribedMonitor = await this.hass.connection.subscribeMessage(
+    const id = this.config!.id;
+    const unsubscribe = await this.hass.connection.subscribeMessage(
       (msg: any) => {
         if (msg.event === "action_triggered") {
           if (!this.config?.identifier) return;
@@ -405,8 +470,14 @@ export class SwitchManagerSwitchEditor extends LitElement {
           console.log(msg);
         }
       },
-      { type: wsType("config/monitor"), config_id: this.config!.id }
+      { type: wsType("config/monitor"), config_id: id }
     );
+    if (!this.isConnected || this.config?.id !== id) {
+      unsubscribe();
+      return;
+    }
+    this._killListener("_subscribedMonitor");
+    this._subscribedMonitor = unsubscribe;
   }
 
   private _setBlueprint(blueprint: Blueprint) {
@@ -533,7 +604,9 @@ export class SwitchManagerSwitchEditor extends LitElement {
         if (this.is_new) {
           this.is_new = false;
           this.config!.id = res.config_id;
-          navigate(navigateTo(`edit/${res.config_id}`));
+          // Replace: "back" must not return to the "new switch" step.
+          this._loadedKey = `edit:${res.config_id}`;
+          navigate(navigateTo(`edit/${res.config_id}`), true);
           this._monitor();
         }
         showToast(this, "Switch Saved");
@@ -547,7 +620,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
   }
 
   private _backTapped() {
-    navigate(navigateTo());
+    goHome();
   }
 
   private _actionChanged(e: CustomEvent) {
@@ -701,7 +774,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
         confirm: () => {
           this.hass
             .callWS({ type: wsType("config/delete"), config_id: this.config!.id!.toString() })
-            .then(() => navigate(navigateTo()));
+            .then(() => goHome());
         },
         confirmation: true,
         destructive: true,
@@ -738,7 +811,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
           // Cancelling the identifier step of a new switch abandons it: without
           // an identifier it cannot be saved anyway, and the user asked to
           // cancel rather than to continue (#76).
-          if (creating && !saved && !this.config?.identifier) navigate(navigateTo());
+          if (creating && !saved && !this.config?.identifier) goHome();
         },
       }
     );
@@ -763,7 +836,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
           // Save continues with the identifier step; Cancel/ESC/backdrop
           // abandons the new switch instead of moving on (#76).
           if (saved) this._showIdentifierAutoDiscoveryDialog({ creating: true });
-          else navigate(navigateTo());
+          else goHome();
         },
       }
     );
@@ -884,13 +957,20 @@ export class SwitchManagerSwitchEditor extends LitElement {
       margin: 0 auto;
     }
     h3 {
-      padding-left: 25px;
+      padding: 0 16px 0 25px;
+      overflow-wrap: anywhere;
+    }
+    .state-message {
+      padding: 24px;
+      text-align: center;
+      color: var(--secondary-text-color);
     }
     .view {
       height: calc(100vh - var(--header-height, 56px));
+      height: calc(100dvh - var(--header-height, 56px));
       display: block;
       overflow-y: auto;
-      padding-bottom: 3em;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
       box-sizing: border-box;
     }
     .header {
@@ -925,6 +1005,12 @@ export class SwitchManagerSwitchEditor extends LitElement {
     }
     #sequence-container {
       padding: 28px 20px 0;
+    }
+    #sequence-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      row-gap: 8px;
     }
     #mode-selector {
       display: inline-block;
@@ -996,9 +1082,13 @@ export class SwitchManagerSwitchEditor extends LitElement {
       bottom: 0;
       overflow: hidden;
       padding: 1.2em;
+      padding-bottom: calc(1.2em + env(safe-area-inset-bottom));
       z-index: 1;
+      /* The hidden Save button must not leave a dead area over the editor. */
+      pointer-events: none;
     }
     switch-manager-fab {
+      pointer-events: auto;
       position: relative;
     }
     switch-manager-fab[collapse] {

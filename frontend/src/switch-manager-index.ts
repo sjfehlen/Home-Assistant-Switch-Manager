@@ -46,6 +46,8 @@ export class SwitchManagerIndex extends LitElement {
   @property({ attribute: false }) route?: Route;
 
   @state() private _data: SwitchListItem[] = [];
+  @state() private _loading = true;
+  @state() private _error = "";
   @state() private _filter = "";
   @state() private _sortColumn = "name";
   @state() private _sortDirection: "asc" | "desc" = "asc";
@@ -179,7 +181,7 @@ export class SwitchManagerIndex extends LitElement {
         <div class="main-title">Switch Manager</div>
         <div class="version">v${this.panel.config.version}</div>
       </div>
-      <div class="view">
+      <div class="view ${this.narrow ? "narrow" : ""}">
           <div class="content">
             <div class="search-bar">
               <ha-svg-icon .path=${mdiMagnify}></ha-svg-icon>
@@ -236,7 +238,11 @@ export class SwitchManagerIndex extends LitElement {
               <div class="tbody">
                 ${data.length === 0
                   ? html`<div class="empty">
-                      ${this._data.length === 0
+                      ${this._error
+                        ? this._error
+                        : this._loading
+                        ? "Loading…"
+                        : this._data.length === 0
                         ? "No Switches configured"
                         : "No matches found"}
                     </div>`
@@ -356,6 +362,12 @@ export class SwitchManagerIndex extends LitElement {
           });
         });
         this._data = items;
+        this._loading = false;
+        this._error = "";
+      })
+      .catch((err) => {
+        this._loading = false;
+        this._error = err?.message || "Could not load switches";
       });
   }
 
@@ -436,6 +448,10 @@ export class SwitchManagerIndex extends LitElement {
     .view {
       display: block;
       height: calc(100vh - var(--header-height, 56px));
+      height: calc(100dvh - var(--header-height, 56px));
+      box-sizing: border-box;
+      /* Room to scroll the last row out from under the "Add Switch" button. */
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
       overflow-y: auto;
     }
     .toolbar {
@@ -487,6 +503,8 @@ export class SwitchManagerIndex extends LitElement {
     }
     .search-bar input {
       flex: 1;
+      min-width: 0;
+      min-height: 36px;
       background: none;
       border: none;
       outline: none;
@@ -552,6 +570,8 @@ export class SwitchManagerIndex extends LitElement {
       max-width: 100%;
       max-height: 48px;
       display: block;
+      /* White devices would vanish on a light theme without an edge. */
+      filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.3));
     }
     .col-image ha-svg-icon {
       color: var(--primary-color);
@@ -610,6 +630,7 @@ export class SwitchManagerIndex extends LitElement {
     }
     .group-toggle {
       flex-shrink: 0;
+      min-height: 36px;
       padding: 4px 12px;
       border: 1px solid var(--divider-color);
       border-radius: 16px;
@@ -646,6 +667,41 @@ export class SwitchManagerIndex extends LitElement {
       overflow: visible;
     }
 
+    /* Phones: description and badge go under the name instead of beside it. */
+    .narrow .col-image {
+      width: 72px;
+    }
+    .narrow .col-image img {
+      max-width: 48px;
+    }
+    .narrow .row-item {
+      min-height: 64px;
+    }
+    .narrow .td {
+      padding: 0 8px;
+    }
+    .narrow .th {
+      padding: 12px 8px;
+    }
+    .narrow .col-image.td {
+      padding: 4px 8px;
+    }
+    .narrow .col-name.td {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    .narrow .name-text {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .narrow .description-text {
+      max-width: 100%;
+    }
+
     .error {
       color: var(--error-color, red);
     }
@@ -663,6 +719,7 @@ export class SwitchManagerIndex extends LitElement {
       right: 0;
       bottom: 0;
       padding: 1.2em;
+      padding-bottom: calc(1.2em + env(safe-area-inset-bottom));
       z-index: 1;
     }
   `;

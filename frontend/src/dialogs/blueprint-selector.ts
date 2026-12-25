@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import type { HomeAssistant, Blueprint, BlueprintsResponse } from "../types";
-import { wsType, navigateTo, navigate, assetUrl, notifyDialogClosed } from "../helpers";
+import { wsType, navigateTo, navigate, assetUrl, notifyDialogClosed, trackDialog, dialogHistorySettled } from "../helpers";
 import "../switch-manager-dialog";
 
 @customElement("switch-manager-dialog-blueprint-selector")
@@ -10,9 +10,12 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
   @state() private _blueprints: Blueprint[] = [];
   @state() private _filter = "";
   @state() private _protocol = "";
+  @state() private _loading = false;
+  @state() private _error = "";
   private hass!: HomeAssistant;
 
   public showDialog(params: any) {
+    trackDialog(this);
     this._params = params;
     this.hass = (this.parentElement as any)?.hass || (document.querySelector("home-assistant") as any)?.hass;
     this._loadBlueprints();
@@ -37,10 +40,17 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
   }
 
   private async _loadBlueprints() {
-    const res = await this.hass.callWS<BlueprintsResponse>({
-      type: wsType("blueprints"),
-    });
-    this._blueprints = Object.values(res.blueprints);
+    this._loading = true;
+    this._error = "";
+    try {
+      const res = await this.hass.callWS<BlueprintsResponse>({
+        type: wsType("blueprints"),
+      });
+      this._blueprints = Object.values(res.blueprints);
+    } catch (err: any) {
+      this._error = err?.message || "Could not load blueprints";
+    }
+    this._loading = false;
   }
 
   render() {
@@ -85,6 +95,13 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
               html`<option value=${key}>${key} (${count})</option>`
           )}
         </select>
+        ${this._loading
+          ? html`<p class="state">Loading…</p>`
+          : this._error
+          ? html`<p class="state">${this._error}</p>`
+          : filtered.length === 0
+          ? html`<p class="state">No matching blueprints</p>`
+          : ""}
         <div class="blueprints">
           ${filtered.map(
             (bp) => html`
@@ -115,18 +132,23 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
     `;
   }
 
-  private _selectBlueprint(bp: Blueprint) {
-    // Navigate first: once the URL changed, HA's dialog manager no longer sees
-    // this dialog in the history state and won't fire a history.back() that
-    // would undo the navigation.
-    navigate(navigateTo(`new/${bp.id}`));
+  private async _selectBlueprint(bp: Blueprint) {
+    // Close first and let HA remove the dialog's history entry, so "back" from
+    // the new switch lands straight on the list.
     this.closeDialog();
+    await dialogHistorySettled();
+    navigate(navigateTo(`new/${bp.id}`));
   }
 
   static styles = css`
+    .state {
+      color: var(--secondary-text-color);
+      text-align: center;
+    }
     .blueprints {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      width: min(640px, 80vw);
+      grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
       gap: 8px;
       padding: 8px 0;
       max-height: 60vh;

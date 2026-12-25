@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import "../switch-manager-dialog";
-import { notifyDialogClosed } from "../helpers";
+import { notifyDialogClosed, trackDialog } from "../helpers";
 
 @customElement("switch-manager-dialog-rename-switch")
 export class SwitchManagerDialogRenameSwitch extends LitElement {
@@ -10,9 +10,19 @@ export class SwitchManagerDialogRenameSwitch extends LitElement {
   @state() private _description = "";
 
   public showDialog(params: any) {
+    trackDialog(this);
     this._params = params;
     this._name = params.config?.name || "";
     this._description = params.config?.description || "";
+  }
+
+  public isDirty(): boolean {
+    const config = this._params?.config;
+    return (
+      !!config &&
+      (this._name !== (config.name || "") ||
+        this._description !== (config.description || ""))
+    );
   }
 
   public closeDialog() {

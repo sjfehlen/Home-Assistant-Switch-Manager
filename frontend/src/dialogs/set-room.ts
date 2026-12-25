@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import "../switch-manager-dialog";
-import { notifyDialogClosed } from "../helpers";
+import { notifyDialogClosed, trackDialog } from "../helpers";
 
 @customElement("switch-manager-dialog-set-room")
 export class SwitchManagerDialogSetRoom extends LitElement {
@@ -9,8 +9,13 @@ export class SwitchManagerDialogSetRoom extends LitElement {
   @state() private _area = "";
 
   public showDialog(params: any) {
+    trackDialog(this);
     this._params = params;
     this._area = params.config?.area || "";
+  }
+
+  public isDirty(): boolean {
+    return !!this._params && this._area !== (this._params.config?.area || "");
   }
 
   public closeDialog() {

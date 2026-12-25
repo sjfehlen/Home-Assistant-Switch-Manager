@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import type { HomeAssistant, SwitchConfig, CopyFromResponse } from "../types";
-import { wsType, notifyDialogClosed } from "../helpers";
+import { wsType, notifyDialogClosed, trackDialog } from "../helpers";
 import "../switch-manager-dialog";
 
 @customElement("switch-manager-dialog-copy-from")
@@ -9,9 +9,12 @@ export class SwitchManagerDialogCopyFrom extends LitElement {
   @state() private _params?: any;
   @state() private _switches: SwitchConfig[] = [];
   @state() private _copyVariables = true;
+  @state() private _loading = false;
+  @state() private _error = "";
   private hass!: HomeAssistant;
 
   public showDialog(params: any) {
+    trackDialog(this);
     this._params = params;
     this.hass =
       (this.parentElement as any)?.hass ||
@@ -29,12 +32,19 @@ export class SwitchManagerDialogCopyFrom extends LitElement {
   }
 
   private async _loadSwitches() {
-    const res = await this.hass.callWS<CopyFromResponse>({
-      type: wsType("copy_from_list"),
-      blueprint_id: this._params.blueprint_id,
-      skip_config_id: this._params.current_switch_id || "",
-    });
-    this._switches = res.switches;
+    this._loading = true;
+    this._error = "";
+    try {
+      const res = await this.hass.callWS<CopyFromResponse>({
+        type: wsType("copy_from_list"),
+        blueprint_id: this._params.blueprint_id,
+        skip_config_id: this._params.current_switch_id || "",
+      });
+      this._switches = res.switches;
+    } catch (err: any) {
+      this._error = err?.message || "Could not load switches";
+    }
+    this._loading = false;
   }
 
   render() {
@@ -42,7 +52,11 @@ export class SwitchManagerDialogCopyFrom extends LitElement {
     return html`
       <switch-manager-dialog @closed=${this.closeDialog} heading="Copy From">
         <div class="content">
-          ${this._switches.length === 0
+          ${this._loading
+            ? html`<p>Loading…</p>`
+            : this._error
+            ? html`<p>${this._error}</p>`
+            : this._switches.length === 0
             ? html`<p>No other switches with this blueprint found.</p>`
             : html`
                 <label class="checkbox">
@@ -85,7 +99,7 @@ export class SwitchManagerDialogCopyFrom extends LitElement {
 
   static styles = css`
     .content {
-      min-width: 300px;
+      min-width: min(300px, 75vw);
     }
     .switch-list {
       margin-top: 8px;

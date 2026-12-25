@@ -69,19 +69,33 @@ Remotes added over **Matter** (here the IKEA BILRESA dual button and scroll whee
   <img src="images/v5-matter-blueprints.png" width="40%" />
 </p>
 
-#### Screenshots (v4.3)
+#### Screenshots
 
 Switch list and switch editor — pick a button on the device image, then build a sequence per action (press / hold / …):
+
+<p><img src="images/panel-switch-list.png" width="100%" alt="Switch list on a desktop screen" /></p>
+<p><img src="images/panel-switch-editor.png" width="100%" alt="Switch editor on a desktop screen" /></p>
+
+On a phone:
+
 <p float="left">
-  <img src="images/v4-switch-list.png" width="49.5%" />
-  <img src="images/v4-switch-editor.png" width="49.5%" />
+  <img src="images/panel-phone-list.png" width="40%" alt="Switch list on a phone" />
+  <img src="images/panel-phone-editor.png" width="40%" alt="Switch editor on a phone" />
 </p>
 
-Blueprint picker with protocol filter, and Home Assistant's native **Add action** dialog inside the editor:
+Blueprint picker with protocol filter, and Home Assistant's native **Add action** dialog:
+
 <p float="left">
-  <img src="images/v4-blueprint-picker.png" width="49.5%" />
-  <img src="images/v4-add-action.png" width="49.5%" />
+  <img src="images/v4-blueprint-picker.png" width="44%" alt="Blueprint picker" />
+  <img src="images/add-action-dialog.png" width="54%" alt="Add action dialog" />
 </p>
+
+The panel screenshots are rendered with demo data; the action rows in them are a stand-in for Home Assistant's own action editor.
+
+#### Getting around the panel
+
+* The switch editor is its own history step, so the browser or app **back** button (and the back arrow) returns to the switch list. An open dialog closes first.
+* After 5 minutes without interaction the panel returns to the switch list, unless the editor or a dialog has unsaved changes. Within that time, reopening the panel shows the switch you were on.
 
 
 ## How to install

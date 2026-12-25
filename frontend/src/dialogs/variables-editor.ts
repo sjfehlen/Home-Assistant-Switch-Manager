@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state, query } from "lit/decorators.js";
 import "../switch-manager-dialog";
-import { notifyDialogClosed } from "../helpers";
+import { notifyDialogClosed, trackDialog } from "../helpers";
 
 @customElement("switch-manager-dialog-variables-editor")
 export class SwitchManagerDialogVariablesEditor extends LitElement {
@@ -13,6 +13,7 @@ export class SwitchManagerDialogVariablesEditor extends LitElement {
   };
 
   public showDialog(params: any) {
+    trackDialog(this);
     this._params = params;
     this._variables = JSON.parse(
       JSON.stringify(params.config?.variables || {})
@@ -21,6 +22,14 @@ export class SwitchManagerDialogVariablesEditor extends LitElement {
     // dialog element is reused for every switch, so push the variables in by hand each
     // time it opens - otherwise the box stays empty (#57).
     this.updateComplete.then(() => this._yamlEditor?.setValue(this._variables));
+  }
+
+  public isDirty(): boolean {
+    return (
+      !!this._params &&
+      JSON.stringify(this._variables) !==
+        JSON.stringify(this._params.config?.variables || {})
+    );
   }
 
   public closeDialog() {
@@ -55,7 +64,7 @@ export class SwitchManagerDialogVariablesEditor extends LitElement {
 
   static styles = css`
     .content {
-      min-width: 400px;
+      min-width: min(400px, 75vw);
     }
   `;
 }

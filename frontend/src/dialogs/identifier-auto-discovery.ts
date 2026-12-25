@@ -1,7 +1,7 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import type { HomeAssistant, Blueprint } from "../types";
-import { wsType, notifyDialogClosed } from "../helpers";
+import { wsType, notifyDialogClosed, trackDialog } from "../helpers";
 import "../switch-manager-dialog";
 
 const INSTANCE_ALL = "__all__";
@@ -25,6 +25,7 @@ export class SwitchManagerDialogIdentifierAutoDiscovery extends LitElement {
   private hass!: HomeAssistant;
 
   public showDialog(params: any) {
+    trackDialog(this);
     this._params = params;
     this._identifier = params.identifier || "";
     this._discovered = [];
@@ -92,6 +93,12 @@ export class SwitchManagerDialogIdentifierAutoDiscovery extends LitElement {
     this._stopDiscovery();
     this._discovered = [];
     this._startDiscovery();
+  }
+
+  public isDirty(): boolean {
+    return (
+      !!this._params && this._identifier !== (this._params.identifier || "")
+    );
   }
 
   public closeDialog() {
@@ -305,7 +312,7 @@ export class SwitchManagerDialogIdentifierAutoDiscovery extends LitElement {
 
   static styles = css`
     .content {
-      min-width: 300px;
+      min-width: min(300px, 75vw);
     }
     .text-input {
       width: 100%;
@@ -358,6 +365,7 @@ export class SwitchManagerDialogIdentifierAutoDiscovery extends LitElement {
     }
     .identifier-ref {
       margin-top: 16px;
+      overflow-wrap: anywhere;
       font-size: 0.9em;
       color: var(--secondary-text-color);
     }

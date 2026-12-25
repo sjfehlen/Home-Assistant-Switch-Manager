@@ -1,13 +1,14 @@
 import { LitElement, html, css } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import "../switch-manager-dialog";
-import { notifyDialogClosed } from "../helpers";
+import { notifyDialogClosed, trackDialog } from "../helpers";
 
 @customElement("switch-manager-dialog-confirm")
 export class SwitchManagerDialogConfirm extends LitElement {
   @state() private _params?: any;
 
   public showDialog(params: any) {
+    trackDialog(this);
     this._params = params;
   }
 
