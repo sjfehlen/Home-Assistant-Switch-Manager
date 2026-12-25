@@ -12,6 +12,8 @@ export class SwitchManagerButtonIcons extends LitElement {
   @property({ attribute: false }) blueprint!: Blueprint;
   @property({ attribute: false }) icons: (string | null | undefined)[] = [];
   @property({ type: Number }) rotate = 0;
+  // List thumbnails: smaller badges that fill more of each button.
+  @property({ type: Boolean, reflect: true }) compact = false;
   @state() private _size?: [number, number];
   @state() private _box?: [number, number];
   private _loaded = "";
@@ -29,7 +31,7 @@ export class SwitchManagerButtonIcons extends LitElement {
 
   // The picture next to us: the space it takes, before any rotation.
   private _measure() {
-    const picture = this.parentElement?.querySelector("svg");
+    const picture = this.parentElement?.querySelector<HTMLElement | SVGElement>("img, svg");
     if (!picture) return;
     const box: [number, number] = [picture.clientWidth, picture.clientHeight];
     if (box[0] !== this._box?.[0] || box[1] !== this._box?.[1]) this._box = box;
@@ -63,10 +65,19 @@ export class SwitchManagerButtonIcons extends LitElement {
         ? { x: width * 0.3, y: height * 0.3, width: width * 0.4, height: height * 0.4 }
         : buttonBox(button);
     });
+    const fit = (b: { width: number; height: number }, part: number) =>
+      Math.min(b.width, b.height) * scale * part;
+    // Thumbnails: one size that fits the smallest button, so every badge can
+    // stay on its own button.
+    const shared = this.compact
+      ? Math.min(...boxes.map((b) => (b ? fit(b, 0.8) : 44)))
+      : 0;
     const sizes = boxes.map((b) =>
       b
         ? Math.round(
-            Math.min(44, Math.max(14, Math.min(b.width, b.height) * scale * 0.6))
+            this.compact
+              ? Math.min(22, Math.max(10, shared))
+              : Math.min(44, Math.max(14, fit(b, 0.6)))
           )
         : 0
     );
@@ -81,7 +92,7 @@ export class SwitchManagerButtonIcons extends LitElement {
         x * Math.sin(angle) + y * Math.cos(angle),
       ];
     });
-    return spread(points, Math.max(...sizes) + 8).map((point, i) =>
+    return spread(points, Math.max(...sizes) + (this.compact ? 2 : 8)).map((point, i) =>
       point
         ? html`<span
             class="badge"
@@ -110,6 +121,9 @@ export class SwitchManagerButtonIcons extends LitElement {
       background: rgba(255, 255, 255, 0.94);
       color: #1c1c1c;
       box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    :host([compact]) .badge {
+      padding: 1px;
     }
     ha-icon {
       display: flex;

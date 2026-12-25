@@ -23,6 +23,7 @@ import {
 import "./dialogs/blueprint-selector";
 import "./switch-manager-menu";
 import "./switch-manager-fab";
+import "./switch-manager-button-icons";
 import { pageStyles, thumbStyles } from "./styles";
 
 // MDI icon paths
@@ -341,10 +342,25 @@ export class SwitchManagerIndex extends LitElement {
     `;
   }
 
-  // Only one-button devices: on a 56px thumbnail several buttons' icons would
-  // be a few pixels each.
+  // Several buttons' icons need a bigger thumbnail to be told apart.
+  private _hasButtonIcons(item: SwitchListItem): boolean {
+    const sw = item.switch;
+    return (
+      sw.valid_blueprint &&
+      sw.blueprint.has_image &&
+      sw.blueprint.buttons.length > 1 &&
+      sw.buttons.some((button) => button.icon)
+    );
+  }
+
   private _thumbIcon(item: SwitchListItem) {
     const sw = item.switch;
+    if (this._hasButtonIcons(item))
+      return html`<switch-manager-button-icons
+        compact
+        .blueprint=${sw.blueprint}
+        .icons=${sw.buttons.map((button) => button.icon)}
+      ></switch-manager-button-icons>`;
     const icon =
       sw.valid_blueprint && sw.blueprint.buttons.length === 1
         ? sw.buttons[0]?.icon
@@ -362,7 +378,7 @@ export class SwitchManagerIndex extends LitElement {
     return html`
       <div class="tr row-item" @click=${() => this._editSwitch(item.switch_id)}>
         <div class="td col-image">
-          <div class="thumb">
+          <div class="thumb ${this._hasButtonIcons(item) ? "large" : ""}">
             ${item.switch.valid_blueprint && item.switch.blueprint.has_image
               ? html`<img
                   alt=""
@@ -708,6 +724,16 @@ export class SwitchManagerIndex extends LitElement {
       .col-image {
         width: 56px;
         flex-shrink: 0;
+      }
+      /* One row with a large thumbnail widens the column, so names stay aligned. */
+      .table:has(.thumb.large) .col-image {
+        width: 112px;
+        display: flex;
+        justify-content: center;
+      }
+      .thumb.large {
+        width: 112px;
+        height: 112px;
       }
       .col-name {
         flex: 1;

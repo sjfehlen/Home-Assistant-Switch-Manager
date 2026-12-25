@@ -52,7 +52,7 @@ To keep two remotes or wall switches in step, open the switch's **Identifier** d
 
 #### Button icons
 
-Select a button in the editor and pick an icon to see at a glance what it does. It is drawn over the device picture (the image files are not changed) and saved with the switch. The list thumbnail shows it for one-button devices only.
+Select a button in the editor and pick an icon to see at a glance what it does. It is drawn over the device picture (the image files are not changed) and saved with the switch. The list shows them too, with a larger thumbnail for devices with several buttons.
 
 #### Lights (Zooz ZEN32 and Inovelli VZW31-SN on Z-Wave JS)
 
