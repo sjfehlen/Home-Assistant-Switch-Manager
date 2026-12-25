@@ -199,6 +199,34 @@ async def async_setup_connections( hass ):
 
     @websocket_api.require_admin
     @websocket_api.websocket_command({
+        vol.Required("type"): "switch_manager/config/area",
+        vol.Required("config_id"): cv.string,
+        vol.Required("area"): vol.Any(None, cv.string)
+    })
+    @websocket_api.async_response
+    async def websocket_set_config_area(
+        hass: HomeAssistant,
+        connection: websocket_api.ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        store = hass.data[DOMAIN][CONF_STORE]
+
+        config = _get_switch_config( hass, msg['config_id'] )
+        if not config:
+            connection.send_error( msg['id'], 'not_found', 'Switch not found' )
+            return
+
+        # The room is only a label, so the switch keeps running untouched
+        config.area = msg['area']
+        await store.set_managed_switch( config )
+
+        connection.send_result( msg['id'], {
+            "config_id": config.id,
+            "area": config.area
+        })
+
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({
         vol.Required("type"): "switch_manager/config/delete", 
         vol.Optional("config_id"): cv.string
     })
@@ -312,6 +340,7 @@ async def async_setup_connections( hass ):
     websocket_api.async_register_command(hass, websocket_monitor_config)
     websocket_api.async_register_command(hass, websocket_save_config)
     websocket_api.async_register_command(hass, websocket_toggle_config_enabled)
+    websocket_api.async_register_command(hass, websocket_set_config_area)
     websocket_api.async_register_command(hass, websocket_delete_config)
     websocket_api.async_register_command(hass, websocket_duplicate_config)
     websocket_api.async_register_command(hass, websocket_copy_from_list)

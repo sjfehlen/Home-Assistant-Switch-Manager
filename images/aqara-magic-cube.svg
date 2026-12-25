@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <title>Magic cube controller</title>
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f2f4"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9ebee"/><stop offset="1" stop-color="#d6d9de"/>
+    </linearGradient>
+    <linearGradient id="right" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d3d6db"/><stop offset="1" stop-color="#bfc3ca"/>
+    </linearGradient>
+  </defs>
+  <!-- outline with rounded corners; its stroke also softens the seams -->
+  <path fill="#cfd2d8" stroke="#9a9fa8" stroke-width="6" stroke-linejoin="round"
+        d="M273 46 Q300 31 327 46 L506 149 Q533 165 533 196 L533 404 Q533 435 506 451 L327 554 Q300 569 273 554 L94 451 Q67 435 67 404 L67 196 Q67 165 94 149 Z"/>
+  <path fill="url(#top)" d="M278 59 Q300 47 322 59 L495 159 Q517 172 495 185 L322 285 Q300 297 278 285 L105 185 Q83 172 105 159 Z"/>
+  <path fill="url(#left)" d="M80 207 Q80 182 102 195 L269 291 Q291 304 291 329 L291 524 Q291 549 269 536 L102 440 Q80 427 80 402 Z"/>
+  <path fill="url(#right)" d="M520 207 Q520 182 498 195 L331 291 Q309 304 309 329 L309 524 Q309 549 331 536 L498 440 Q520 427 520 402 Z"/>
+  <ellipse cx="300" cy="172" rx="48" ry="28" fill="none" stroke="#c3c7ce" stroke-width="7"/>
+</svg>

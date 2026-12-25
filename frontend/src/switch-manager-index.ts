@@ -36,6 +36,7 @@ const mdiArrowUp = "M7,15L12,10L17,15H7Z";
 const mdiArrowDown = "M7,10L12,15L17,10H7Z";
 const mdiContentCopy =
   "M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z";
+const mdiRoom = "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z";
 const mdiMagnify =
   "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z";
 
@@ -156,6 +157,11 @@ export class SwitchManagerIndex extends LitElement {
         path: item.enabled ? mdiStop : mdiPlay,
         label: item.enabled ? "Disable" : "Enable",
         action: () => this._toggleEnabled(item.switch_id, item.enabled),
+      },
+      {
+        path: mdiRoom,
+        label: "Room",
+        action: () => this._showRoomDialog(item),
       },
       {
         path: mdiContentCopy,
@@ -389,6 +395,34 @@ export class SwitchManagerIndex extends LitElement {
       });
       this._populateSwitches();
       showToast(this, `Switch ${res.enabled ? "Enabled" : "Disabled"}`);
+    } catch (e: any) {
+      showToast(this, e.message);
+    }
+  }
+
+  private _showRoomDialog(item: SwitchListItem) {
+    showDialog(
+      this,
+      "switch-manager-dialog-set-room",
+      () => import("./dialogs/set-room"),
+      {
+        config: item.switch,
+        areas: this.hass.areas,
+        update: (data: { area: string | null }) =>
+          this._setRoom(item.switch_id, data.area),
+      }
+    );
+  }
+
+  private async _setRoom(switchId: string, area: string | null) {
+    try {
+      await this.hass.callWS({
+        type: wsType("config/area"),
+        config_id: switchId.toString(),
+        area,
+      });
+      this._populateSwitches();
+      showToast(this, "Room saved");
     } catch (e: any) {
       showToast(this, e.message);
     }
