@@ -52,7 +52,7 @@ export class SwitchManagerDialogVariablesEditor extends LitElement {
           ></ha-yaml-editor>
         </div>
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
-        <button slot="actions" @click=${this._save}>Save</button>
+        <button slot="actions" class="primary" @click=${this._save}>Save</button>
       </switch-manager-dialog>
     `;
   }
@@ -64,7 +64,7 @@ export class SwitchManagerDialogVariablesEditor extends LitElement {
 
   static styles = css`
     .content {
-      min-width: min(400px, 75vw);
+      min-width: 0;
     }
   `;
 }

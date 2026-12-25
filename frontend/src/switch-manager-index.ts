@@ -20,6 +20,7 @@ import {
 import "./dialogs/blueprint-selector";
 import "./switch-manager-menu";
 import "./switch-manager-fab";
+import { pageStyles, thumbStyles } from "./styles";
 
 // MDI icon paths
 const mdiPlus = "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z";
@@ -182,8 +183,9 @@ export class SwitchManagerIndex extends LitElement {
         <div class="version">v${this.panel.config.version}</div>
       </div>
       <div class="view ${this.narrow ? "narrow" : ""}">
-          <div class="content">
-            <div class="search-bar">
+        <main>
+          <div class="filters">
+            <label class="search">
               <ha-svg-icon .path=${mdiMagnify}></ha-svg-icon>
               <input
                 type="text"
@@ -193,136 +195,139 @@ export class SwitchManagerIndex extends LitElement {
                   this._filter = (e.target as HTMLInputElement).value;
                 }}
               />
-              <button
-                class="group-toggle ${this._groupByRoom ? "active" : ""}"
-                @click=${() => this._toggleGroupByRoom()}
-              >
-                Group by room
-              </button>
-            </div>
-            <div class="table">
-              <div class="thead">
-                <div class="tr">
-                  <div class="th col-image"></div>
-                  <div
-                    class="th col-name sortable"
-                    @click=${() => this._toggleSort("name")}
-                  >
-                    Name ${this._sortIcon("name")}
-                  </div>
-                  ${!this.narrow
-                    ? html`
-                        <div
-                          class="th col-room sortable"
-                          @click=${() => this._toggleSort("area")}
-                        >
-                          Room ${this._sortIcon("area")}
-                        </div>
-                        <div
-                          class="th col-service sortable"
-                          @click=${() => this._toggleSort("service")}
-                        >
-                          Service ${this._sortIcon("service")}
-                        </div>
-                        <div
-                          class="th col-type sortable"
-                          @click=${() => this._toggleSort("type")}
-                        >
-                          Type ${this._sortIcon("type")}
-                        </div>
-                      `
-                    : nothing}
-                  <div class="th col-actions"></div>
+            </label>
+            <button
+              class="group-toggle ${this._groupByRoom ? "active" : ""}"
+              aria-pressed=${this._groupByRoom ? "true" : "false"}
+              @click=${() => this._toggleGroupByRoom()}
+            >
+              Group by room
+            </button>
+          </div>
+          <div class="table">
+            <div class="thead">
+              <div class="tr">
+                <div class="th col-image"></div>
+                <div
+                  class="th col-name sortable"
+                  @click=${() => this._toggleSort("name")}
+                >
+                  Name ${this._sortIcon("name")}
                 </div>
-              </div>
-              <div class="tbody">
-                ${data.length === 0
-                  ? html`<div class="empty">
-                      ${this._error
-                        ? this._error
-                        : this._loading
-                        ? "Loading…"
-                        : this._data.length === 0
-                        ? "No Switches configured"
-                        : "No matches found"}
-                    </div>`
-                  : data.map(
-                      (item, i) => html`
-                        ${this._groupHeader(data, i)}
-                        <div
-                          class="tr row-item"
-                          @click=${() => this._editSwitch(item.switch_id)}
-                        >
-                          <div class="td col-image">
-                            ${item.switch.valid_blueprint &&
-                            item.switch.blueprint.has_image
-                              ? html`<img
-                                  src="${assetUrl(
-                                    item.blueprint_id + ".png"
-                                  )}"
-                                />`
-                              : html`<ha-svg-icon
-                                  .path=${mdiGestureTapButton}
-                                ></ha-svg-icon>`}
-                          </div>
-                          <div class="td col-name">
-                            <span class="name-text">
-                              ${item.error
-                                ? html`<span class="error"
-                                    >${item.name} (${item.error})</span
-                                  >`
-                                : item.name}
-                            </span>
-                            ${item.description
-                              ? html`<span class="description-text"
-                                  >${item.description}</span
-                                >`
-                              : nothing}
-                            ${!item.enabled
-                              ? html`<span class="disabled-badge"
-                                  >Disabled</span
-                                >`
-                              : nothing}
-                          </div>
-                          ${!this.narrow
-                            ? html`
-                                <div class="td col-room">
-                                  ${this._room(item)}
-                                </div>
-                                <div class="td col-service">
-                                  ${item.service}
-                                </div>
-                                <div class="td col-type">${item.type}</div>
-                              `
-                            : nothing}
-                          <div class="td col-actions" @click=${(e: Event) => e.stopPropagation()}>
-                            <switch-manager-menu align="left">
-                              ${this._getOverflowItems(item).map(
-                                (mi) => html`
-                                  <div
-                                    class="menu-item ${mi.warning ? "warning" : ""}"
-                                    @click=${mi.action}
-                                  >
-                                    <ha-svg-icon .path=${mi.path}></ha-svg-icon>
-                                    ${mi.label}
-                                  </div>
-                                `
-                              )}
-                            </switch-manager-menu>
-                          </div>
-                        </div>
-                      `
-                    )}
+                ${!this.narrow
+                  ? html`
+                      <div
+                        class="th col-room sortable"
+                        @click=${() => this._toggleSort("area")}
+                      >
+                        Room ${this._sortIcon("area")}
+                      </div>
+                      <div
+                        class="th col-service sortable"
+                        @click=${() => this._toggleSort("service")}
+                      >
+                        Service ${this._sortIcon("service")}
+                      </div>
+                      <div
+                        class="th col-type sortable"
+                        @click=${() => this._toggleSort("type")}
+                      >
+                        Type ${this._sortIcon("type")}
+                      </div>
+                    `
+                  : nothing}
+                <div class="th col-actions"></div>
               </div>
             </div>
-            <div class="fab-container">
-              <switch-manager-fab
-                label="Add Switch"
-                .path=${mdiPlus}
-                @click=${this._showBlueprintDialog}
-              ></switch-manager-fab>
+            <div class="tbody">
+              ${data.length === 0
+                ? html`<div class="empty">
+                    ${this._error
+                      ? this._error
+                      : this._loading
+                      ? "Loading…"
+                      : this._data.length === 0
+                      ? "No Switches configured"
+                      : "No matches found"}
+                  </div>`
+                : data.map(
+                    (item, i) => html`
+                      ${this._groupHeader(data, i)}
+                      ${this._row(item)}
+                    `
+                  )}
             </div>
           </div>
+        </main>
+        <div class="fab-container">
+          <switch-manager-fab
+            label="Add Switch"
+            .path=${mdiPlus}
+            @click=${this._showBlueprintDialog}
+          ></switch-manager-fab>
+        </div>
+      </div>
+    `;
+  }
+
+  private _row(item: SwitchListItem) {
+    // Phones have no columns, so room and type go under the name.
+    const meta = [this._groupByRoom ? "" : this._room(item), item.type]
+      .filter(Boolean)
+      .join(" · ");
+    return html`
+      <div class="tr row-item" @click=${() => this._editSwitch(item.switch_id)}>
+        <div class="td col-image">
+          <div class="thumb">
+            ${item.switch.valid_blueprint && item.switch.blueprint.has_image
+              ? html`<img
+                  alt=""
+                  loading="lazy"
+                  src="${assetUrl(item.blueprint_id + ".png")}"
+                />`
+              : html`<ha-svg-icon .path=${mdiGestureTapButton}></ha-svg-icon>`}
+          </div>
+        </div>
+        <div class="td col-name">
+          <span class="name-line">
+            <span class="name-text">
+              ${item.error
+                ? html`<span class="error">${item.name} (${item.error})</span>`
+                : item.name}
+            </span>
+            ${!item.enabled
+              ? html`<span class="disabled-badge">Disabled</span>`
+              : nothing}
+          </span>
+          ${item.description
+            ? html`<span class="description-text">${item.description}</span>`
+            : nothing}
+          ${this.narrow && meta
+            ? html`<span class="meta-text">${meta}</span>`
+            : nothing}
+        </div>
+        ${!this.narrow
+          ? html`
+              <div class="td col-room">${this._room(item)}</div>
+              <div class="td col-service">${item.service}</div>
+              <div class="td col-type" title=${item.type}>${item.type}</div>
+            `
+          : nothing}
+        <div class="td col-actions" @click=${(e: Event) => e.stopPropagation()}>
+          <switch-manager-menu align="left">
+            ${this._getOverflowItems(item).map(
+              (mi) => html`
+                <div
+                  class="menu-item ${mi.warning ? "warning" : ""}"
+                  @click=${mi.action}
+                >
+                  <ha-svg-icon .path=${mi.path}></ha-svg-icon>
+                  ${mi.label}
+                </div>
+              `
+            )}
+          </switch-manager-menu>
+        </div>
       </div>
     `;
   }
@@ -441,286 +446,222 @@ export class SwitchManagerIndex extends LitElement {
     );
   }
 
-  static styles = css`
-    :host {
-      display: block;
-    }
-    .view {
-      display: block;
-      height: calc(100vh - var(--header-height, 56px));
-      height: calc(100dvh - var(--header-height, 56px));
-      box-sizing: border-box;
-      /* Room to scroll the last row out from under the "Add Switch" button. */
-      padding-bottom: calc(88px + env(safe-area-inset-bottom));
-      overflow-y: auto;
-    }
-    .toolbar {
-      display: flex;
-      align-items: center;
-      height: var(--header-height, 56px);
-      box-sizing: border-box;
-      padding: 0 12px;
-      background-color: var(
-        --app-header-background-color,
-        var(--primary-color)
-      );
-      color: var(--app-header-text-color, var(--text-primary-color, #fff));
-      font-size: 20px;
-      font-weight: 400;
-    }
-    .toolbar .main-title {
-      flex: 1;
-      margin: 0 16px;
-    }
-    .toolbar .version {
-      font-size: 14px;
-      opacity: 0.8;
-    }
-    .menu-item ha-svg-icon {
-      color: var(--secondary-text-color);
-    }
-    .menu-item.warning,
-    .menu-item.warning ha-svg-icon {
-      color: var(--error-color, #db4437);
-    }
-    .content {
-      padding: 0;
-    }
+  static styles = [
+    pageStyles,
+    thumbStyles,
+    css`
+      .toolbar .version {
+        font-size: 13px;
+        opacity: 0.75;
+        margin-right: 4px;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .search {
+        flex: 1;
+        min-width: 160px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        border: 1px solid var(--divider-color);
+        border-radius: 22px;
+        background: var(--card-background-color);
+        color: var(--secondary-text-color);
+      }
+      .search:focus-within {
+        border-color: var(--primary-color);
+      }
+      .search ha-svg-icon {
+        flex-shrink: 0;
+        --mdc-icon-size: 20px;
+        width: 20px;
+        height: 20px;
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        border: none;
+        outline: none;
+        background: none;
+        color: var(--primary-text-color);
+        font: inherit;
+      }
+      .search input::placeholder {
+        color: var(--secondary-text-color);
+      }
+      .group-toggle {
+        height: 44px;
+        padding: 0 16px;
+        border: 1px solid var(--divider-color);
+        border-radius: 22px;
+        background: var(--card-background-color);
+        color: var(--primary-color);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .group-toggle.active {
+        background: var(--primary-color);
+        border-color: transparent;
+        color: var(--text-primary-color, #fff);
+      }
 
-    /* Search */
-    .search-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 16px;
-      background: var(--card-background-color, var(--ha-card-background, var(--secondary-background-color)));
-      border-bottom: 1px solid var(--divider-color);
-      color: var(--secondary-text-color);
-    }
-    .search-bar ha-svg-icon {
-      flex-shrink: 0;
-      --mdc-icon-size: 24px;
-    }
-    .search-bar input {
-      flex: 1;
-      min-width: 0;
-      min-height: 36px;
-      background: none;
-      border: none;
-      outline: none;
-      font-size: 1em;
-      color: var(--primary-text-color);
-      font-family: inherit;
-    }
-    .search-bar input::placeholder {
-      color: var(--secondary-text-color);
-    }
-
-    /* Table */
-    .table {
-      width: 100%;
-    }
-    .thead {
-      border-bottom: 1px solid var(--divider-color);
-    }
-    .tr {
-      display: flex;
-      align-items: center;
-    }
-    .th {
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--primary-text-color);
-      padding: 8px 16px;
-      user-select: none;
-    }
-    .th.sortable {
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .th.sortable:hover {
-      color: var(--primary-color);
-    }
-    .th ha-svg-icon {
-      width: 16px;
-      height: 16px;
-    }
-    .row-item {
-      border-bottom: 1px solid var(--divider-color);
-      cursor: pointer;
-    }
-    .row-item:hover {
-      background: var(--secondary-background-color);
-    }
-    .td {
-      padding: 0 16px;
-    }
-
-    /* Columns */
-    .col-image {
-      width: 90px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .col-image img {
-      max-width: 100%;
-      max-height: 48px;
-      display: block;
-      /* White devices would vanish on a light theme without an edge. */
-      filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.3));
-    }
-    .col-image ha-svg-icon {
-      color: var(--primary-color);
-      width: 40px;
-      height: 40px;
-    }
-    .col-name {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .name-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .description-text {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 0.85rem;
-      color: var(--secondary-text-color);
-    }
-    .disabled-badge {
-      flex-shrink: 0;
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 12px;
-      border: 1px solid var(--divider-color);
-      color: var(--secondary-text-color);
-      white-space: nowrap;
-    }
-    .col-service {
-      width: 15%;
-      flex-shrink: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .col-type {
-      width: 15%;
-      flex-shrink: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .col-room {
-      width: 15%;
-      flex-shrink: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .group-toggle {
-      flex-shrink: 0;
-      min-height: 36px;
-      padding: 4px 12px;
-      border: 1px solid var(--divider-color);
-      border-radius: 16px;
-      background: none;
-      color: var(--secondary-text-color);
-      font: inherit;
-      font-size: 0.85em;
-      cursor: pointer;
-    }
-    .group-toggle.active {
-      border-color: var(--primary-color);
-      color: var(--primary-color);
-    }
-    .group-header {
-      padding: 8px 16px;
-      background: var(--secondary-background-color);
-      border-bottom: 1px solid var(--divider-color);
-      color: var(--secondary-text-color);
-      font-size: 0.85em;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .group-count {
-      margin-left: 6px;
-      opacity: 0.7;
-    }
-    .col-actions {
-      width: 48px;
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: visible;
-    }
-
-    /* Phones: description and badge go under the name instead of beside it. */
-    .narrow .col-image {
-      width: 72px;
-    }
-    .narrow .col-image img {
-      max-width: 48px;
-    }
-    .narrow .row-item {
-      min-height: 64px;
-    }
-    .narrow .td {
-      padding: 0 8px;
-    }
-    .narrow .th {
-      padding: 12px 8px;
-    }
-    .narrow .col-image.td {
-      padding: 4px 8px;
-    }
-    .narrow .col-name.td {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      padding-top: 8px;
-      padding-bottom: 8px;
-    }
-    .narrow .name-text {
-      max-width: 100%;
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-    .narrow .description-text {
-      max-width: 100%;
-    }
-
-    .error {
-      color: var(--error-color, red);
-    }
-    .warning {
-      color: var(--error-color);
-    }
-    .empty {
-      text-align: center;
-      padding: 32px;
-      color: var(--secondary-text-color);
-      font-size: 1.2em;
-    }
-    .fab-container {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      padding: 1.2em;
-      padding-bottom: calc(1.2em + env(safe-area-inset-bottom));
-      z-index: 1;
-    }
-  `;
+      /* The list card. No overflow clipping: the row menus hang out of it. */
+      .table {
+        background: var(--card-background-color);
+        border: 1px solid var(--divider-color);
+        border-radius: var(--ha-card-border-radius, 12px);
+      }
+      .tr {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 8px 0 12px;
+      }
+      .thead {
+        border-bottom: 1px solid var(--divider-color);
+      }
+      .th {
+        min-height: 40px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--secondary-text-color);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        user-select: none;
+      }
+      .th.sortable {
+        cursor: pointer;
+      }
+      .th.sortable:hover {
+        color: var(--primary-color);
+      }
+      .th ha-svg-icon {
+        width: 16px;
+        height: 16px;
+        --mdc-icon-size: 16px;
+      }
+      .row-item {
+        min-height: 72px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        cursor: pointer;
+      }
+      .row-item + .row-item {
+        border-top: 1px solid var(--divider-color);
+      }
+      .row-item:hover {
+        background: var(--secondary-background-color);
+      }
+      .row-item:last-child {
+        border-radius: 0 0 var(--ha-card-border-radius, 12px)
+          var(--ha-card-border-radius, 12px);
+      }
+      .col-image {
+        width: 56px;
+        flex-shrink: 0;
+      }
+      .col-name {
+        flex: 1;
+        min-width: 0;
+      }
+      .col-name.td {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow-wrap: anywhere;
+      }
+      .name-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .name-text {
+        font-weight: 500;
+      }
+      .description-text,
+      .meta-text {
+        font-size: 13px;
+        color: var(--secondary-text-color);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .disabled-badge {
+        font-size: 12px;
+        padding: 1px 8px;
+        border-radius: 12px;
+        border: 1px solid var(--warning-color, #b26a00);
+        color: var(--warning-color, #b26a00);
+        white-space: nowrap;
+      }
+      .col-room,
+      .col-service,
+      .col-type {
+        flex-shrink: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .td.col-room,
+      .td.col-service,
+      .td.col-type {
+        font-size: 14px;
+        color: var(--secondary-text-color);
+      }
+      .col-room,
+      .col-service {
+        width: 14%;
+      }
+      .col-type {
+        width: 22%;
+      }
+      .col-actions {
+        width: 48px;
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+      }
+      .group-header {
+        padding: 10px 16px 6px;
+        border-top: 1px solid var(--divider-color);
+        color: var(--primary-color);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .group-header:first-child {
+        border-top: 0;
+      }
+      .group-count {
+        margin-left: 4px;
+        color: var(--secondary-text-color);
+      }
+      .error {
+        color: var(--error-color, #db4437);
+      }
+      .empty {
+        text-align: center;
+        padding: 32px 16px;
+        color: var(--secondary-text-color);
+      }
+      .fab-container {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        padding: 16px;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        z-index: 1;
+      }
+    `,
+  ];
 }

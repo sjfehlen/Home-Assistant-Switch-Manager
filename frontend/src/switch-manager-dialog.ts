@@ -11,6 +11,7 @@ const mdiClose =
 @customElement("switch-manager-dialog")
 export class SwitchManagerDialog extends LitElement {
   @property() heading = "";
+  @property({ type: Boolean, reflect: true }) wide = false;
 
   // Where the last pointer press started: selecting text with the mouse and
   // releasing outside the surface makes Chrome fire the resulting click on
@@ -81,51 +82,61 @@ export class SwitchManagerDialog extends LitElement {
     .surface {
       background: var(--card-background-color, #1c1c1c);
       color: var(--primary-text-color);
-      border-radius: 12px;
-      min-width: 300px;
-      max-width: 90vw;
+      border-radius: var(--ha-dialog-border-radius, 24px);
+      width: min(440px, calc(100vw - 24px));
       max-height: 90vh;
+      max-height: 90dvh;
       display: flex;
       flex-direction: column;
+      font-family: var(--ha-font-family-body, Roboto, sans-serif);
       box-shadow: 0 11px 15px -7px rgba(0, 0, 0, 0.2),
         0 24px 38px 3px rgba(0, 0, 0, 0.14), 0 9px 46px 8px rgba(0, 0, 0, 0.12);
+    }
+    :host([wide]) .surface {
+      width: min(720px, calc(100vw - 24px));
     }
     .header {
       display: flex;
       align-items: center;
-      padding: 12px 12px 0 24px;
+      gap: 8px;
+      padding: 12px 8px 4px 20px;
     }
     .title {
       flex: 1;
-      font-size: 1.25rem;
-      font-weight: 500;
+      min-width: 0;
+      font-size: 20px;
     }
     .content {
-      padding: 8px 24px 16px;
+      min-height: 0;
+      padding: 8px 20px;
       overflow-y: auto;
     }
     .actions {
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-      padding: 8px 16px 16px;
+      padding: 12px 20px 16px;
     }
     ::slotted(button) {
+      min-height: 40px;
+      padding: 0 20px;
+      border: 1px solid var(--divider-color);
+      border-radius: 20px;
       background: none;
-      border: none;
-      cursor: pointer;
-      font: inherit;
-      text-transform: uppercase;
-      font-weight: 500;
       color: var(--primary-color);
-      padding: 8px 12px;
-      border-radius: 4px;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
     }
-    ::slotted(button:hover) {
-      background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));
+    ::slotted(button.primary) {
+      border-color: transparent;
+      background: var(--primary-color);
+      color: var(--text-primary-color, #fff);
     }
     ::slotted(button.destructive) {
-      color: var(--error-color, #db4437);
+      border-color: transparent;
+      background: var(--error-color, #db4437);
+      color: #fff;
     }
   `;
 }

@@ -55,7 +55,7 @@ export class SwitchManagerDialogSetRoom extends LitElement {
           )}
         </select>
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
-        <button slot="actions" @click=${this._save}>Save</button>
+        <button slot="actions" class="primary" @click=${this._save}>Save</button>
       </switch-manager-dialog>
     `;
   }
@@ -69,10 +69,11 @@ export class SwitchManagerDialogSetRoom extends LitElement {
     .select {
       width: 100%;
       box-sizing: border-box;
+      min-height: 44px;
       padding: 10px 12px;
       border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
-      border-radius: 6px;
-      background: var(--secondary-background-color, transparent);
+      border-radius: 8px;
+      background: var(--card-background-color, transparent);
       color: var(--primary-text-color);
       font: inherit;
     }

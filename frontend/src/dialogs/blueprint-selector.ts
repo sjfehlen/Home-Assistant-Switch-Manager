@@ -3,6 +3,7 @@ import { customElement, state } from "lit/decorators.js";
 import type { HomeAssistant, Blueprint, BlueprintsResponse } from "../types";
 import { wsType, navigateTo, navigate, assetUrl, notifyDialogClosed, trackDialog, dialogHistorySettled } from "../helpers";
 import "../switch-manager-dialog";
+import { thumbStyles } from "../styles";
 
 @customElement("switch-manager-dialog-blueprint-selector")
 export class SwitchManagerDialogBlueprintSelector extends LitElement {
@@ -74,27 +75,29 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
     });
 
     return html`
-      <switch-manager-dialog @closed=${this.closeDialog} heading="Select Blueprint">
-        <input
-          class="search"
-          type="text"
-          placeholder="Search"
-          .value=${this._filter}
-          @input=${(e: Event) =>
-            (this._filter = (e.target as HTMLInputElement).value)}
-        />
-        <select
-          class="protocol"
-          .value=${this._protocol}
-          @change=${(e: Event) =>
-            (this._protocol = (e.target as HTMLSelectElement).value)}
-        >
-          <option value="">All (${this._blueprints.length})</option>
-          ${options.map(
-            ([key, count]) =>
-              html`<option value=${key}>${key} (${count})</option>`
-          )}
-        </select>
+      <switch-manager-dialog wide @closed=${this.closeDialog} heading="Select Blueprint">
+        <div class="filters">
+          <input
+            class="search"
+            type="text"
+            placeholder="Search"
+            .value=${this._filter}
+            @input=${(e: Event) =>
+              (this._filter = (e.target as HTMLInputElement).value)}
+          />
+          <select
+            class="protocol"
+            .value=${this._protocol}
+            @change=${(e: Event) =>
+              (this._protocol = (e.target as HTMLSelectElement).value)}
+          >
+            <option value="">All (${this._blueprints.length})</option>
+            ${options.map(
+              ([key, count]) =>
+                html`<option value=${key}>${key} (${count})</option>`
+            )}
+          </select>
+        </div>
         ${this._loading
           ? html`<p class="state">Loading…</p>`
           : this._error
@@ -111,9 +114,9 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
                 @click=${() => this._selectBlueprint(bp)}
               >
                 <div class="card-content">
-                  <div class="image">
+                  <div class="image thumb">
                     ${bp.has_image
-                      ? html`<img src="${assetUrl(bp.id + ".png")}" />`
+                      ? html`<img alt="" loading="lazy" src="${assetUrl(bp.id + ".png")}" />`
                       : html`<ha-svg-icon
                           .path=${"M13 5C15.21 5 17 6.79 17 9C17 10.5 16.2 11.77 15 12.46V11.24C15.61 10.69 16 9.89 16 9C16 7.34 14.66 6 13 6S10 7.34 10 9C10 9.89 10.39 10.69 11 11.24V12.46C9.8 11.77 9 10.5 9 9C9 6.79 10.79 5 13 5M20 20.5C19.97 21.32 19.32 21.97 18.5 22H13C12.62 22 12.26 21.85 12 21.57L8 17.37L8.74 16.6C8.93 16.39 9.2 16.28 9.5 16.28H9.7L12 18V9C12 8.45 12.45 8 13 8S14 8.45 14 9V13.47L15.21 13.6L19.15 15.79C19.68 16.03 20 16.56 20 17.14V20.5M20 2H4C2.9 2 2 2.9 2 4V12C2 13.11 2.9 14 4 14H8V12L4 12L4 4H20L20 12H18V14H20V13.96L20.04 14C21.13 14 22 13.09 22 12V4C22 2.9 21.11 2 20 2Z"}
                         ></ha-svg-icon>`}
@@ -140,65 +143,72 @@ export class SwitchManagerDialogBlueprintSelector extends LitElement {
     navigate(navigateTo(`new/${bp.id}`));
   }
 
-  static styles = css`
-    .state {
-      color: var(--secondary-text-color);
-      text-align: center;
-    }
-    .blueprints {
-      display: grid;
-      width: min(640px, 80vw);
-      grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
-      gap: 8px;
-      padding: 8px 0;
-      max-height: 60vh;
-      overflow-y: auto;
-    }
-    .blueprint-item {
-      cursor: pointer;
-    }
-    .blueprint-item:hover {
-      background: var(--secondary-background-color);
-    }
-    .card-content {
-      text-align: center;
-      padding: 8px;
-    }
-    .image {
-      height: 80px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .image img {
-      max-width: 100%;
-      max-height: 80px;
-    }
-    .image ha-svg-icon {
-      fill: var(--primary-color);
-      width: 60px;
-      height: 60px;
-    }
-    .name {
-      font-weight: 500;
-      margin-top: 8px;
-    }
-    .service {
-      color: var(--secondary-text-color);
-      font-size: 0.85em;
-    }
-    .search,
-    .protocol {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      margin-bottom: 8px;
-      padding: 8px 12px;
-      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
-      border-radius: 6px;
-      background: var(--secondary-background-color, transparent);
-      color: var(--primary-text-color);
-      font: inherit;
-    }
-  `;
+  static styles = [
+    thumbStyles,
+    css`
+      .filters {
+        position: sticky;
+        top: -8px;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: -8px;
+        padding: 8px 0;
+        background: var(--card-background-color, #1c1c1c);
+      }
+      .search,
+      .protocol {
+        flex: 1 1 200px;
+        min-width: 0;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 8px 12px;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+        border-radius: 8px;
+        background: var(--card-background-color, transparent);
+        color: var(--primary-text-color);
+        font: inherit;
+      }
+      .state {
+        color: var(--secondary-text-color);
+        text-align: center;
+      }
+      .blueprints {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 8px;
+      }
+      .blueprint-item {
+        cursor: pointer;
+      }
+      .blueprint-item:hover {
+        background: var(--secondary-background-color);
+      }
+      .card-content {
+        padding: 8px;
+        text-align: center;
+      }
+      .image.thumb {
+        width: 100%;
+        height: 104px;
+        padding: 8px;
+      }
+      .image.thumb ha-svg-icon {
+        --mdc-icon-size: 56px;
+        width: 56px;
+        height: 56px;
+      }
+      .name {
+        margin-top: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .service {
+        font-size: 12px;
+        color: var(--secondary-text-color);
+      }
+    `,
+  ];
 }

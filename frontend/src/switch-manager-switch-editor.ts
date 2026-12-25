@@ -26,6 +26,7 @@ import {
 import "./switch-manager-button-actions";
 import "./switch-manager-menu";
 import "./switch-manager-fab";
+import { pageStyles } from "./styles";
 
 // MDI icon paths
 const mdiArrowLeft =
@@ -109,9 +110,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
     return html`
       <div class="toolbar">
         ${this._renderBackButton()}
-        <div class="main-title">
-          ${this.narrow ? this.config.name : `Switch Manager - ${this.config.name}`}
-        </div>
+        <div class="main-title">${this.config.name}</div>
         <switch-manager-menu align="left">
           <div
             class="menu-item"
@@ -179,49 +178,62 @@ export class SwitchManagerSwitchEditor extends LitElement {
       </div>
 
       <div class="view">
-          ${hasError ? nothing : html`<h3 id="blueprint-name">${this.blueprint?.service} / ${this.blueprint?.name}</h3>`}
+        <main>
+          ${this._errors
+            ? html`
+                <ha-alert alert-type="error">
+                  ${this._errors}
+                  ${this.config.is_mismatch
+                    ? html`<button slot="action" class="alert-action" @click=${this._fixMismatch}>Fix</button>`
+                    : ""}
+                </ha-alert>
+              `
+            : ""}
+          ${!this.config.enabled
+            ? html`
+                <ha-alert alert-type="info">
+                  Switch is disabled
+                  <button slot="action" class="alert-action" @click=${this._toggleEnabled}>Enable</button>
+                </ha-alert>
+              `
+            : ""}
+          ${hasError
+            ? nothing
+            : html`
+                <ha-card outlined class="device">
+                  <div class="device-title">
+                    <div class="device-name">${this.blueprint?.name}</div>
+                    <div class="device-service">${this.blueprint?.service}</div>
+                  </div>
+                  <div id="switch-image" rotate="${this.config.rotate}">
+                    ${!this.blueprint || this.blueprint?.has_image
+                      ? html`<svg id="switch-svg"></svg>`
+                      : html`<ha-svg-icon .path=${mdiSwitchIcon}></ha-svg-icon>`}
+                  </div>
+                  <switch-manager-button-actions
+                    .hass=${this.hass}
+                    .blueprint_actions=${this.blueprint?.buttons[this.button_index]?.actions}
+                    .config_actions=${this.config.buttons[this.button_index]?.actions}
+                    .index=${this.action_index}
+                    @changed=${this._actionChanged}
+                  ></switch-manager-button-actions>
+                </ha-card>
 
-          <div id="switch-image" rotate="${this.config.rotate}">
-            ${!this.blueprint || this.blueprint?.has_image
-              ? html`<svg id="switch-svg"></svg>`
-              : html`<ha-svg-icon .path=${mdiSwitchIcon}></ha-svg-icon>`}
-          </div>
-
-          ${hasError ? nothing : html`
-            <switch-manager-button-actions
-              .hass=${this.hass}
-              .blueprint_actions=${this.blueprint?.buttons[this.button_index]?.actions}
-              .config_actions=${this.config.buttons[this.button_index]?.actions}
-              .index=${this.action_index}
-              @changed=${this._actionChanged}
-            ></switch-manager-button-actions>
-          `}
-
-          <ha-card outlined>
-            <div class="card-content">
-              ${this._errors
-                ? html`
-                    <ha-alert alert-type="error">
-                      ${this._errors}
-                      ${this.config.is_mismatch
-                        ? html`<button slot="action" class="alert-action" @click=${this._fixMismatch}>Fix</button>`
-                        : ""}
-                    </ha-alert>
-                  `
-                : ""}
-              ${this.config && !this.config.enabled
-                ? html`
-                    <ha-alert alert-type="info">
-                      Switch is disabled
-                      <button slot="action" class="alert-action" @click=${this._toggleEnabled}>Enable</button>
-                    </ha-alert>
-                  `
-                : ""}
-              ${hasError ? nothing : html`
-                <div id="sequence-container">
-                  <div class="header">
-                    <h2 id="sequence-heading" class="name">
-                      Sequence
+                <ha-card outlined class="sequence">
+                  <div id="sequence-container">
+                    <div class="header">
+                      <h2 id="sequence-heading" class="name">Sequence</h2>
+                      <switch-manager-menu align="left">
+                      <div class="menu-item" @click=${this._toggleYaml}>
+                        <ha-svg-icon .path=${this._is_yaml
+                          ? "M21 13.1C20.9 13.1 20.7 13.2 20.6 13.3L19.6 14.3L21.7 16.4L22.7 15.4C22.9 15.2 22.9 14.8 22.7 14.6L21.4 13.3C21.3 13.2 21.2 13.1 21 13.1M19.1 14.9L13 20.9V23H15.1L21.2 16.9L19.1 14.9M21 3H13V9H21V3M19 7H15V5H19V7M13 18.06V11H21V11.1C20.24 11.1 19.57 11.5 19.19 11.89L18.07 13H15V16.07L13 18.06M11 3H3V13H11V3M9 11H5V5H9V11M11 20.06V15H3V21H11V20.06M9 19H5V17H9V19Z"
+                          : "M8,12H16V14H8V12M10,20H6V4H13V9H18V12.1L20,10.1V8L14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H10V20M8,18H12.1L13,17.1V16H8V18M20.2,13C20.3,13 20.5,13.1 20.6,13.2L21.9,14.5C22.1,14.7 22.1,15.1 21.9,15.3L20.9,16.3L18.8,14.2L19.8,13.2C19.9,13.1 20,13 20.2,13M20.2,16.9L14.1,23H12V20.9L18.1,14.8L20.2,16.9Z"
+                        }></ha-svg-icon>
+                        ${this._is_yaml ? "Visual Editor" : "Yaml Editor"}
+                      </div>
+                      </switch-manager-menu>
+                    </div>
+                    <div class="sequence-options">
                       <ha-selector-select
                         id="mode-selector"
                         .hass=${this.hass}
@@ -266,49 +278,40 @@ export class SwitchManagerSwitchEditor extends LitElement {
                             </span>
                           `
                         : nothing}
-                    </h2>
-                    <switch-manager-menu align="left">
-                      <div class="menu-item" @click=${this._toggleYaml}>
-                        <ha-svg-icon .path=${this._is_yaml
-                          ? "M21 13.1C20.9 13.1 20.7 13.2 20.6 13.3L19.6 14.3L21.7 16.4L22.7 15.4C22.9 15.2 22.9 14.8 22.7 14.6L21.4 13.3C21.3 13.2 21.2 13.1 21 13.1M19.1 14.9L13 20.9V23H15.1L21.2 16.9L19.1 14.9M21 3H13V9H21V3M19 7H15V5H19V7M13 18.06V11H21V11.1C20.24 11.1 19.57 11.5 19.19 11.89L18.07 13H15V16.07L13 18.06M11 3H3V13H11V3M9 11H5V5H9V11M11 20.06V15H3V21H11V20.06M9 19H5V17H9V19Z"
-                          : "M8,12H16V14H8V12M10,20H6V4H13V9H18V12.1L20,10.1V8L14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H10V20M8,18H12.1L13,17.1V16H8V18M20.2,13C20.3,13 20.5,13.1 20.6,13.2L21.9,14.5C22.1,14.7 22.1,15.1 21.9,15.3L20.9,16.3L18.8,14.2L19.8,13.2C19.9,13.1 20,13 20.2,13M20.2,16.9L14.1,23H12V20.9L18.1,14.8L20.2,16.9Z"
-                        }></ha-svg-icon>
-                        ${this._is_yaml ? "Visual Editor" : "Yaml Editor"}
-                      </div>
-                    </switch-manager-menu>
+                    </div>
+                    ${this._is_yaml
+                      ? html`<ha-yaml-editor
+                          .hass=${this.hass}
+                          .value=${this.sequence}
+                          @value-changed=${this._configSequenceChanged}
+                        ></ha-yaml-editor>`
+                      : html`<ha-automation-action
+                          .hass=${this.hass}
+                          role="region"
+                          aria-labelledby="sequence-heading"
+                          .actions=${this.sequence}
+                          @value-changed=${this._configSequenceChanged}
+                          .narrow=${this.narrow}
+                          .disabled=${this.disabled}
+                        ></ha-automation-action>`}
                   </div>
-                  ${this._is_yaml
-                    ? html`<ha-yaml-editor
-                        .hass=${this.hass}
-                        .value=${this.sequence}
-                        @value-changed=${this._configSequenceChanged}
-                      ></ha-yaml-editor>`
-                    : html`<ha-automation-action
-                        .hass=${this.hass}
-                        role="region"
-                        aria-labelledby="sequence-heading"
-                        .actions=${this.sequence}
-                        @value-changed=${this._configSequenceChanged}
-                        .narrow=${this.narrow}
-                        .disabled=${this.disabled}
-                      ></ha-automation-action>`}
-                </div>
+                </ha-card>
               `}
-            </div>
-          </ha-card>
-
-          ${hasError ? nothing : html`
-            <div class="fab-container">
-              <switch-manager-fab
-                label="Save"
-                .path=${mdiSave}
-                collapse
-                @click=${this._save}
-                class=${classMap({ dirty: this._dirty, blocked: this._block_save })}
-              ></switch-manager-fab>
-            </div>
-          `}
-        </div>
+        </main>
+        ${hasError
+          ? nothing
+          : html`
+              <div class="fab-container">
+                <switch-manager-fab
+                  label="Save"
+                  .path=${mdiSave}
+                  collapse
+                  @click=${this._save}
+                  class=${classMap({ dirty: this._dirty, blocked: this._block_save })}
+                ></switch-manager-fab>
+              </div>
+            `}
+      </div>
     `;
   }
 
@@ -896,210 +899,200 @@ export class SwitchManagerSwitchEditor extends LitElement {
     );
   }
 
-  static styles = css`
-    @keyframes pressed {
-      to {
-        fill: #3ff17975;
-        stroke: #00e903;
+  static styles = [
+    pageStyles,
+    css`
+      @keyframes pressed {
+        to {
+          fill: #3ff17975;
+          stroke: #00e903;
+        }
       }
-    }
-    :host {
-      --max-width: 1040px;
-    }
-    .toolbar {
-      display: flex;
-      align-items: center;
-      height: var(--header-height, 56px);
-      box-sizing: border-box;
-      padding: 0 12px;
-      background-color: var(
-        --app-header-background-color,
-        var(--app-header-background-color, var(--primary-color))
-      );
-      color: var(--app-header-text-color, var(--text-primary-color, #fff));
-      font-size: 20px;
-      font-weight: 400;
-      position: sticky;
-      top: 0;
-      z-index: 5;
-    }
-    .toolbar .main-title {
-      flex: 1;
-      margin: 0 16px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .menu-item ha-svg-icon {
-      color: var(--secondary-text-color);
-    }
-    .menu-item.warning,
-    .menu-item.warning ha-svg-icon {
-      color: var(--error-color, #db4437);
-    }
-    .alert-action {
-      background: none;
-      border: none;
-      cursor: pointer;
-      font: inherit;
-      text-transform: uppercase;
-      font-weight: 500;
-      color: var(--primary-color);
-      padding: 8px 12px;
-    }
-    ha-card {
-      margin: 0 auto;
-      max-width: var(--max-width);
-      --mdc-select-fill-color: transparent;
-    }
-    switch-manager-button-actions {
-      max-width: var(--max-width);
-      margin: 0 auto;
-    }
-    h3 {
-      padding: 0 16px 0 25px;
-      overflow-wrap: anywhere;
-    }
-    .state-message {
-      padding: 24px;
-      text-align: center;
-      color: var(--secondary-text-color);
-    }
-    .view {
-      height: calc(100vh - var(--header-height, 56px));
-      height: calc(100dvh - var(--header-height, 56px));
-      display: block;
-      overflow-y: auto;
-      padding-bottom: calc(96px + env(safe-area-inset-bottom));
-      box-sizing: border-box;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-    }
-    .header:first-child {
-      margin-top: -16px;
-    }
-    .header .name {
-      font-size: 20px;
-      font-weight: 400;
-      flex: 1;
-      margin-top: 0;
-    }
-    #switch-image {
-      max-height: 380px;
-      display: flex;
-      margin: 1em;
-      justify-content: center;
-    }
-    #switch-image[rotate="1"] svg {
-      rotate: 90deg;
-      max-width: 380px;
-    }
-    #switch-image[rotate="2"] svg {
-      rotate: 180deg;
-    }
-    #switch-image[rotate="3"] svg {
-      rotate: 270deg;
-      max-width: 380px;
-    }
-    #sequence-container {
-      padding: 28px 20px 0;
-    }
-    #sequence-heading {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      row-gap: 8px;
-    }
-    #mode-selector {
-      display: inline-block;
-      margin-left: 20px;
-    }
-    #loop-options {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      margin-left: 20px;
-      font-size: 14px;
-      font-weight: normal;
-      vertical-align: middle;
-    }
-    #loop-interval {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    #loop-interval input {
-      width: 80px;
-      padding: 6px 8px;
-      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
-      border-radius: 6px;
-      background: var(--secondary-background-color, transparent);
-      color: var(--primary-text-color);
-      font: inherit;
-    }
-    #loop-interval input:focus {
-      outline: none;
-      border-color: var(--primary-color);
-    }
-    #switch-image > svg {
-      overflow: visible;
-      max-width: 800px;
-    }
-    #switch-image ha-svg-icon {
-      fill: var(--primary-color);
-      width: 260px;
-      height: 260px;
-    }
-    #switch-image svg image {
-      filter: drop-shadow(0px 0px 8px #00000033);
-    }
-    #switch-image svg .button {
-      fill: #00000000;
-      stroke: #00adff3d;
-      stroke-width: 3;
-      cursor: pointer;
-    }
-    #switch-image svg .button[empty] {
-      fill: #cfcfcf66;
-    }
-    #switch-image svg .button[selected] {
-      fill: #6bd3ff75;
-      stroke: #0082e9;
-    }
-    #switch-image svg .button[pressed] {
-      animation: 0.4s pressed;
-      animation-iteration-count: 2;
-      animation-direction: alternate;
-    }
-    .warning {
-      color: var(--error-color);
-    }
-    .fab-container {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      overflow: hidden;
-      padding: 1.2em;
-      padding-bottom: calc(1.2em + env(safe-area-inset-bottom));
-      z-index: 1;
-      /* The hidden Save button must not leave a dead area over the editor. */
-      pointer-events: none;
-    }
-    switch-manager-fab {
-      pointer-events: auto;
-      position: relative;
-    }
-    switch-manager-fab[collapse] {
-      bottom: calc(-80px - env(safe-area-inset-bottom));
-      transition: bottom 0.3s;
-    }
-    switch-manager-fab.dirty {
-      bottom: 0;
-    }
-    switch-manager-fab.blocked {
-      bottom: calc(-80px - env(safe-area-inset-bottom));
-    }
-  `;
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      main {
+        max-width: 1040px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      ha-card {
+        display: block;
+        --mdc-select-fill-color: transparent;
+      }
+      ha-alert {
+        display: block;
+      }
+      .alert-action {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 500;
+        color: var(--primary-color);
+        min-height: 40px;
+        padding: 8px 12px;
+      }
+      .state-message {
+        padding: 24px;
+        text-align: center;
+        color: var(--secondary-text-color);
+      }
+      .device-title {
+        padding: 16px 16px 12px;
+        overflow-wrap: anywhere;
+      }
+      .device-name {
+        font-size: 18px;
+        font-weight: 500;
+      }
+      .device-service {
+        font-size: 14px;
+        color: var(--secondary-text-color);
+      }
+      /* The picture sits on its own neutral stage, apart from the tabs. */
+      #switch-image {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 0 12px 12px;
+        padding: 20px;
+        border-radius: 12px;
+        background: rgba(127, 127, 127, 0.12);
+      }
+      #switch-image > svg {
+        display: block;
+        overflow: visible;
+        width: 100%;
+        max-width: 640px;
+        height: 340px;
+      }
+      /* Sideways: a square box, so the turned picture stays on the stage. */
+      #switch-image[rotate="1"] > svg,
+      #switch-image[rotate="3"] > svg {
+        width: min(340px, 100%);
+        height: auto;
+        aspect-ratio: 1;
+      }
+      #switch-image[rotate="1"] > svg {
+        rotate: 90deg;
+      }
+      #switch-image[rotate="2"] > svg {
+        rotate: 180deg;
+      }
+      #switch-image[rotate="3"] > svg {
+        rotate: 270deg;
+      }
+      #switch-image ha-svg-icon {
+        color: var(--primary-color);
+        --mdc-icon-size: 200px;
+        width: 200px;
+        height: 200px;
+      }
+      #switch-image svg image {
+        filter: drop-shadow(0px 0px 8px #00000055);
+      }
+      #switch-image svg .button {
+        fill: #00000000;
+        stroke: #00adff3d;
+        stroke-width: 3;
+        cursor: pointer;
+      }
+      #switch-image svg .button[empty] {
+        fill: #cfcfcf66;
+      }
+      #switch-image svg .button[selected] {
+        fill: #6bd3ff75;
+        stroke: #0082e9;
+      }
+      #switch-image svg .button[pressed] {
+        animation: 0.4s pressed;
+        animation-iteration-count: 2;
+        animation-direction: alternate;
+      }
+      #sequence-container {
+        padding: 8px 16px 16px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+      }
+      .header .name {
+        flex: 1;
+        margin: 0;
+        font-size: 18px;
+        font-weight: 500;
+      }
+      .sequence-options {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        margin: 4px 0 16px;
+      }
+      #loop-options {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+      }
+      #loop-interval {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #loop-interval input {
+        width: 88px;
+        min-height: 40px;
+        box-sizing: border-box;
+        padding: 6px 10px;
+        border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+        border-radius: 8px;
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+        font: inherit;
+      }
+      #loop-interval input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+      }
+      .fab-container {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        overflow: hidden;
+        padding: 16px;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        z-index: 1;
+        /* The hidden Save button must not leave a dead area over the editor. */
+        pointer-events: none;
+      }
+      switch-manager-fab {
+        pointer-events: auto;
+        position: relative;
+      }
+      switch-manager-fab[collapse] {
+        bottom: calc(-80px - env(safe-area-inset-bottom));
+        transition: bottom 0.3s;
+      }
+      switch-manager-fab.dirty {
+        bottom: 0;
+      }
+      switch-manager-fab.blocked {
+        bottom: calc(-80px - env(safe-area-inset-bottom));
+      }
+      @media (max-width: 700px) {
+        #switch-image {
+          padding: 16px;
+        }
+        #switch-image > svg {
+          height: 300px;
+        }
+      }
+    `,
+  ];
 }

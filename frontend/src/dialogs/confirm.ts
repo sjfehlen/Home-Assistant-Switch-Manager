@@ -40,7 +40,7 @@ export class SwitchManagerDialogConfirm extends LitElement {
         <button
           slot="actions"
           @click=${this._confirm}
-          class=${this._params.destructive ? "destructive" : ""}
+          class=${this._params.destructive ? "destructive" : "primary"}
         >
           ${this._params.confirmText || "OK"}
         </button>
@@ -63,10 +63,11 @@ export class SwitchManagerDialogConfirm extends LitElement {
       width: 100%;
       box-sizing: border-box;
       margin-top: 8px;
+      min-height: 44px;
       padding: 10px 12px;
       border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
-      border-radius: 6px;
-      background: var(--secondary-background-color, transparent);
+      border-radius: 8px;
+      background: var(--card-background-color, transparent);
       color: var(--primary-text-color);
       font: inherit;
     }

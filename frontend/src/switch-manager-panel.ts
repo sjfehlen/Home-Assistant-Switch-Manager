@@ -255,8 +255,7 @@ export class SwitchManagerPanel extends LitElement {
   private _applyTheme() {
     this.style.backgroundColor = "var(--primary-background-color)";
     this.style.color = "var(--primary-text-color)";
-    this.style.fontFamily =
-      "var(--mdc-typography-headline6-font-family, var(--mdc-typography-font-family, Roboto, sans-serif))";
+    this.style.fontFamily = "var(--ha-font-family-body, Roboto, sans-serif)";
   }
 
   static styles = css`

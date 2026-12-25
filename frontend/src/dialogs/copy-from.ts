@@ -99,15 +99,15 @@ export class SwitchManagerDialogCopyFrom extends LitElement {
 
   static styles = css`
     .content {
-      min-width: min(300px, 75vw);
+      min-width: 0;
     }
     .switch-list {
       margin-top: 8px;
     }
     .list-item {
       cursor: pointer;
-      padding: 12px 8px;
-      border-radius: 4px;
+      padding: 14px 8px;
+      border-top: 1px solid var(--divider-color);
     }
     .list-item:hover {
       background: var(--secondary-background-color, rgba(127, 127, 127, 0.1));

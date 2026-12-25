@@ -64,32 +64,37 @@ export class SwitchManagerButtonActions extends LitElement {
       }
     }
     :host {
-      display: flex;
-      justify-content: center;
+      display: block;
     }
     .tabs {
       display: flex;
-      justify-content: center;
       flex-wrap: wrap;
-      gap: 4px;
-      max-width: 100%;
-      overflow-x: auto;
-      margin: 0 10px;
+      justify-content: center;
+      border-top: 1px solid var(--divider-color);
+      padding: 0 8px;
     }
     .tab {
-      position: relative;
-      background: none;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: var(--secondary-text-color);
-      font: inherit;
-      text-transform: uppercase;
-      padding: 12px 32px;
-      cursor: pointer;
-      white-space: nowrap;
+      flex: 0 1 auto;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
+      min-height: 48px;
+      padding: 8px 24px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--secondary-text-color);
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .title::first-letter {
+      text-transform: uppercase;
+    }
+    .title {
+      display: inline-block;
     }
     .tab.selected {
       border-bottom-color: var(--primary-color);
@@ -107,6 +112,7 @@ export class SwitchManagerButtonActions extends LitElement {
       min-width: 20px;
       height: 20px;
       padding: 0 6px;
+      box-sizing: border-box;
       border-radius: 10px;
       font-size: 12px;
       background: var(--primary-color);
@@ -114,6 +120,14 @@ export class SwitchManagerButtonActions extends LitElement {
     }
     .init-icon {
       --mdc-icon-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+    @media (max-width: 700px) {
+      .tab {
+        flex: 1 1 40%;
+        padding: 8px;
+      }
     }
   `;
 }

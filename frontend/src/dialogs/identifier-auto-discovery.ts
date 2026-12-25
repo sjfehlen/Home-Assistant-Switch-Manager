@@ -245,7 +245,7 @@ export class SwitchManagerDialogIdentifierAutoDiscovery extends LitElement {
             : ""}
         </div>
         <button slot="actions" @click=${this.closeDialog}>Cancel</button>
-        <button slot="actions" @click=${this._save}>Save</button>
+        <button slot="actions" class="primary" @click=${this._save}>Save</button>
       </switch-manager-dialog>
     `;
   }
@@ -312,15 +312,16 @@ export class SwitchManagerDialogIdentifierAutoDiscovery extends LitElement {
 
   static styles = css`
     .content {
-      min-width: min(300px, 75vw);
+      min-width: 0;
     }
     .text-input {
       width: 100%;
       box-sizing: border-box;
+      min-height: 44px;
       padding: 10px 12px;
       border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
-      border-radius: 6px;
-      background: var(--secondary-background-color, transparent);
+      border-radius: 8px;
+      background: var(--card-background-color, transparent);
       color: var(--primary-text-color);
       font: inherit;
     }
@@ -341,10 +342,11 @@ export class SwitchManagerDialogIdentifierAutoDiscovery extends LitElement {
       width: 100%;
       box-sizing: border-box;
       margin-top: 4px;
+      min-height: 44px;
       padding: 10px 12px;
       border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
-      border-radius: 6px;
-      background: var(--secondary-background-color, transparent);
+      border-radius: 8px;
+      background: var(--card-background-color, transparent);
       color: var(--primary-text-color);
       font: inherit;
     }
