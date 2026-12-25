@@ -399,4 +399,4 @@ async def async_setup_connections( hass ):
     websocket_api.async_register_command(hass, websocket_change_blueprint)
     websocket_api.async_register_command(hass, websocket_delete_config)
     websocket_api.async_register_command(hass, websocket_duplicate_config)
-    websocket_api.async_register_command(hass, websocket_copy_from_list)
+    websocket_api.async_register_command(hass, websocket_copy_from_list)
