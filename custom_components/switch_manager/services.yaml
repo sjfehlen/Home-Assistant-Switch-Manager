@@ -19,3 +19,68 @@ set_variables:
       required: true
       selector:
         object:
+
+list_references:
+  name: List references
+  description: List what each switch refers to (entities, devices, areas, actions, blueprint) and what of it is missing
+  fields:
+    switch_id:
+      name: Switch ID
+      description: Only this switch
+      selector:
+        text:
+    missing_only:
+      name: Missing only
+      description: Only list what is missing
+      default: false
+      selector:
+        boolean:
+
+replace_reference:
+  name: Replace reference
+  description: Replace a reference in one or all switches
+  fields:
+    old:
+      name: Old
+      description: The entity id (or other id) to replace
+      required: true
+      selector:
+        text:
+    new:
+      name: New
+      description: What to put there instead
+      required: true
+      selector:
+        text:
+    type:
+      name: Type
+      description: What kind of reference this is
+      default: entity
+      selector:
+        select:
+          options:
+            - entity
+            - device
+            - area
+            - floor
+            - label
+            - service
+            - blueprint
+            - identifier
+    switch_id:
+      name: Switch ID
+      description: Only this switch, all switches when left out
+      selector:
+        text:
+    dry_run:
+      name: Dry run
+      description: Only report what would change
+      default: false
+      selector:
+        boolean:
+    force:
+      name: Force
+      description: Write the new value even if it does not exist
+      default: false
+      selector:
+        boolean:

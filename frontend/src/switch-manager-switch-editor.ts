@@ -77,6 +77,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
 
   @state() private _subscribedMonitor?: () => void;
   @state() private _reloadListener?: () => void;
+  @state() private _updateListener?: () => void;
   @state() private sequence: unknown[] = [];
   @state() private button_index = 0;
   @state() private action_index = 0;
@@ -457,6 +458,7 @@ export class SwitchManagerSwitchEditor extends LitElement {
 
   disconnectedCallback() {
     this._killListener("_reloadListener");
+    this._killListener("_updateListener");
     this._killListener("_subscribedMonitor");
     this._unwatchLights();
     super.disconnectedCallback();
@@ -487,7 +489,9 @@ export class SwitchManagerSwitchEditor extends LitElement {
     }
   }
 
-  private _killListener(name: "_reloadListener" | "_subscribedMonitor") {
+  private _killListener(
+    name: "_reloadListener" | "_updateListener" | "_subscribedMonitor"
+  ) {
     if (this[name]) {
       this[name]!();
       this[name] = undefined;
@@ -514,6 +518,25 @@ export class SwitchManagerSwitchEditor extends LitElement {
     }
     this._killListener("_reloadListener");
     this._reloadListener = unsubscribe;
+
+    // A repair, an action or a rename changed a switch behind this editor.
+    const unsubscribeUpdates = await this.hass.connection.subscribeEvents(
+      (event: any) => {
+        if (String(this.config?.id) !== event.data.config_id) return;
+        if (this._dirty) {
+          showToast(this, "This switch was changed elsewhere, open it again");
+        } else {
+          this._loadConfig();
+        }
+      },
+      "switch_manager_config_updated"
+    );
+    if (!this.isConnected) {
+      unsubscribeUpdates();
+      return;
+    }
+    this._killListener("_updateListener");
+    this._updateListener = unsubscribeUpdates;
   }
 
   private async _loadConfig() {

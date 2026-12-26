@@ -42,6 +42,39 @@ The panel screenshots are rendered with demo data; the action rows in them are a
 * After 5 minutes without interaction the panel returns to the switch list, unless the editor or a dialog has unsaved changes. Within that time, reopening the panel shows the switch you were on.
 
 
+#### Missing items and renames
+
+* **Renames are followed.** When an entity id is renamed in Home Assistant, the switches that use it are updated: sequences (including templates), variables and light settings. This only covers renames made while this version is running.
+* **Repairs.** A switch that refers to something which no longer exists (entity, device, area, floor, label, action, blueprint, or its Z-Wave / ZHA / device-id identifier) raises one item under **Settings → Repairs** that names it. Pick replacements there (by default they are applied to every switch using the old item) or ignore it; an ignored switch is reported again only when something else goes missing. Repairs clear on their own once nothing is missing.
+* **What is not checked:** entity ids that a template builds at run time, MQTT topics, the identifiers of other blueprint types, ESPHome actions (they disappear while a device is offline), and actions of an integration that has none registered.
+
+#### Editing references with actions
+
+Both are for administrators, and can be run from **Developer tools → Actions** or the API.
+
+```yaml
+# What every switch refers to, and what is gone
+action: switch_manager.list_references
+data:
+  missing_only: true   # optional; switch_id: "3" limits it to one switch
+response_variable: found
+```
+
+```yaml
+# Replace one reference in all switches
+action: switch_manager.replace_reference
+data:
+  old: light.kitchen
+  new: light.kitchen_ceiling
+  dry_run: true        # only report what would change
+  # type: entity       # or device, area, floor, label, service, blueprint, identifier
+  # switch_id: "3"     # one switch only
+  # force: true        # write it although the new item does not exist
+response_variable: changes
+```
+
+A blueprint can only be replaced by one that every configured action fits on. An editor that is open on a changed switch reloads it, or warns you if it has unsaved changes (saving then would put the old values back).
+
 #### Change device
 
 Swapping a remote for another model? Choose **Change device** in the switch's menu (in the list or the editor), pick the new blueprint, and check where each configured action will go. Actions are matched by name and button; anything without a clear match waits for you to pick a destination or **Don't transfer**. Enter the new device's identifier (or press **Detect**) and save. Name, room, description, variables and the enabled state are kept, rotation is reset, and nothing changes until you save.

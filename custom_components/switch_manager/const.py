@@ -8,6 +8,9 @@ CONF_SWITCH_CONFIGS = 'switch_configs'
 CONF_MANAGED_SWITCHES = "managed_switches"
 CONF_STORE = 'store'
 
+# Fired when the backend changes a switch, so an open panel reloads it
+EVENT_CONFIG_UPDATED = f"{DOMAIN}_config_updated"
+
 PANEL_URL = "/switch_manager_panel.js"
 PANEL_URL_PATH = "switch_manager"
 

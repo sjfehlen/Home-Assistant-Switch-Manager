@@ -55,6 +55,8 @@ class SwitchManagerStore:
         
         self.data = None
         self.dirty = False
+        # Called after every change
+        self.listeners = []
 
     async def save(self):
         # Switches without lights are stored exactly as before
@@ -76,6 +78,8 @@ class SwitchManagerStore:
     async def updated(self):
         self.dirty = True
         await self.save()
+        for listener in self.listeners:
+            listener()
 
     async def get_managed_switches(self):
         return self.data.managed_switches

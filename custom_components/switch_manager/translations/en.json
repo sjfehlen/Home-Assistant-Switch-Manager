@@ -3,6 +3,40 @@
     "mismatch": {
       "title": "Switch/Blueprint mismatch for {name}",
       "description": "This issue can't be fixed by a flow. Click learn more to go directly to the edit page to fix"
+    },
+    "missing_references": {
+      "title": "Switch {name} refers to something that is missing",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "{name}: missing items",
+            "description": "These no longer exist:\n\n{items}",
+            "menu_options": {
+              "fix": "Pick replacements",
+              "ignore": "Ignore"
+            }
+          },
+          "fix": {
+            "title": "{name}: pick replacements",
+            "description": "Pick a replacement for each missing item, leave the rest empty.\n\n{items}",
+            "data": {
+              "apply_to_all_switches": "Also replace in all other switches"
+            }
+          }
+        },
+        "error": {
+          "nothing_chosen": "Pick at least one replacement",
+          "no_identifier": "That device has no identifier this switch can use",
+          "failed": "The replacement could not be applied, check the logs"
+        },
+        "abort": {
+          "ignored": "Ignored. It comes back if something else goes missing.",
+          "partly_fixed": "Replacements saved. The repair stays for what is still missing.",
+          "already_fixed": "Nothing is missing any more.",
+          "switch_gone": "This switch no longer exists.",
+          "nothing_to_pick": "No replacement can be offered here. Restore the missing blueprint file and run Switch Manager: Reload, or fix the switch in the panel."
+        }
+      }
     }
   }
 }

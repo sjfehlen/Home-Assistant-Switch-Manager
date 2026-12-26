@@ -14,11 +14,12 @@
     "websocket_api",
     "http",
     "frontend",
+    "repairs",
     "script"
   ],
   "documentation": "https://github.com/sjfehlen/Home-Assistant-Switch-Manager",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/sjfehlen/Home-Assistant-Switch-Manager/issues",
   "requirements": [],
-  "version": "5.9.0"
+  "version": "5.10.0"
 }

@@ -15,6 +15,8 @@ from .view import async_setup_view, async_remove_view, async_bind_blueprint_imag
 from . import models
 from .schema import BLUEPRINT_MQTT_SCHEMA, BLUEPRINT_EVENT_SCHEMA, SERVICE_SET_VARIABLES_SCHEMA
 from .connections import async_setup_connections
+from .editor import async_setup_services, async_follow_renames
+from .issues import async_setup_issues
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config import format_schema_error
 from homeassistant.helpers import issue_registry as ir
@@ -50,6 +52,9 @@ async def async_setup( hass: HomeAssistant, config: ConfigType ):
         await _init_blueprints(hass)
         await _init_switch_configs(hass)
         await async_bind_blueprint_images(hass)
+        # Blueprints may have come or gone
+        for listener in hass.data[DOMAIN][CONF_STORE].listeners:
+            listener()
 
     @callback
     def switch_merge_variables( call ):
@@ -63,6 +68,9 @@ async def async_setup( hass: HomeAssistant, config: ConfigType ):
 
     hass.services.async_register( DOMAIN, 'reload', reload_all )
     hass.services.async_register( DOMAIN, 'set_variables', switch_merge_variables, SERVICE_SET_VARIABLES_SCHEMA )
+    async_setup_services( hass )
+    async_follow_renames( hass )
+    async_setup_issues( hass )
 
     # Return boolean to indicate that initialization was successful.
     return True
@@ -80,6 +88,12 @@ async def async_unload_entry( hass: HomeAssistant, config_entry ):
     for switch_id in hass.data[DOMAIN].get(CONF_MANAGED_SWITCHES, {}):
         hass.data[DOMAIN][CONF_MANAGED_SWITCHES][switch_id].unload()
     return True
+
+async def async_remove_entry( hass: HomeAssistant, config_entry ):
+    """The repairs go with the integration."""
+    for domain, issue_id in list(ir.async_get(hass).issues):
+        if domain == DOMAIN:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 async def async_migrate( hass, in_dev ):
     store = hass.data[DOMAIN][CONF_STORE]

@@ -65,6 +65,7 @@ export class SwitchManagerIndex extends LitElement {
   @state() private _sizes: Record<string, [number, number]> = {};
   private _lightsUnsubscribe?: () => void;
   private _lightsRequest = 0;
+  private _updatesUnsubscribe?: () => void;
 
   connectedCallback() {
     super.connectedCallback();
@@ -77,11 +78,26 @@ export class SwitchManagerIndex extends LitElement {
       this._groupByRoom = !!saved.groupByRoom;
     } catch {}
     this._populateSwitches();
+    this._watchUpdates();
   }
 
   disconnectedCallback() {
     this._unwatchLights();
+    this._updatesUnsubscribe?.();
+    this._updatesUnsubscribe = undefined;
     super.disconnectedCallback();
+  }
+
+  private async _watchUpdates() {
+    const unsubscribe = await this.hass.connection.subscribeEvents(
+      () => this._populateSwitches(),
+      "switch_manager_config_updated"
+    );
+    if (!this.isConnected) unsubscribe();
+    else {
+      this._updatesUnsubscribe?.();
+      this._updatesUnsubscribe = unsubscribe;
+    }
   }
 
   private _unwatchLights() {
